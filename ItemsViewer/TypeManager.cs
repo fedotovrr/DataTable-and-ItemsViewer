@@ -10,12 +10,18 @@ namespace ItemsViewer
 {
     internal static class TypeManager
     {
-        public static Type GetElementType(Type seqType)
+        public static Type GetElementType(Type seqType) => FindIEnumerable(seqType)?.GetGenericArguments()[0]; 
+
+        public static Type GetElementType(Type type0, int level)
         {
-            Type ienum = FindIEnumerable(seqType);
-            if (ienum == null) return null;
-            return ienum.GetGenericArguments()[0];
+            level = level < 1 ? 1 : level;
+            Type t = type0;
+            for (int i = 1; t != null & i < level; i++)
+                t = FindBaseType(t, typeof(ViewItemCollection<>)) is Type tc && tc.GenericTypeArguments != null && tc.GenericTypeArguments.Length > 0 ? tc.GenericTypeArguments[0] : null;
+            return t;
         }
+
+        private static Type FindBaseType(Type value, Type target) => value?.BaseType == null ? null : value.BaseType.Name == target.Name ? value.BaseType : FindBaseType(value.BaseType, target);
 
         private static Type FindIEnumerable(Type seqType)
         {

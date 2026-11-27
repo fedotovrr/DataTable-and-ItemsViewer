@@ -8,6 +8,7 @@ using System.Windows.Media;
 using ItemsViewer;
 using ItemsViewer.Collection;
 using System.Linq;
+using System.Threading;
 
 namespace DataTable
 {
@@ -32,7 +33,7 @@ namespace DataTable
 
         public Func<ContextMenu> ItemContextMenu = new Func<ContextMenu>(() => new RowMenu());
 
-        public Func<List<object>> FilesToItemConverter = new Func<List<object>>(() => new List<object>());
+        public Func<string[], List<object>> FilesToItemConverter = new Func<string[], List<object>>((x) => x.Select(y => (object)y).ToList() );
 
 
         private void ItemManagerOnKeyDown(KeyEventArgs e)
@@ -41,39 +42,49 @@ namespace DataTable
                 return;
             bool handled = true;
             Key key = e.Key;
-            switch (key)
+            if ((e.KeyboardDevice.Modifiers & ModifierKeys.Alt) == ModifierKeys.Alt && (int)e.SystemKey - 34 is int pl && (pl >= 1 && pl <= 9))
             {
-                case Key.Delete:
-                    Remove(IsUndoRedo, false);
-                    break;
-                case Key.X:
-                    if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
-                        Cut();
-                    else
-                        handled = false;
-                    break;
-                case Key.C:
-                    if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
-                        Copy();
-                    else
-                        handled = false;
-                    break;
-                case Key.V:
-                    if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
-                        Paste();
-                    else
-                        handled = false;
-                    break;
-                case Key.Insert:
-                    if (IsCreateNewItems && ItemsSource != null)
-                        InsertItems(null, new List<object>() { Activator.CreateInstance(ItemsCollection.SourceItemType) }, FocusItem is IChildCollection c ? c.DropLevel : 1, FocusItem);
-                    else
-                        handled = false;
-                    break;
-                default:
+                if (IsCreateNewItems && ItemsSource != null && FocusItem is IChildCollection c && c.DropLevel is byte l && 
+                    (pl == l || pl - 1 == l) && ItemsCollection.GetLevelType(pl) is Type t && t.GetInterface(typeof(ITableRow).FullName) != null)
+                    InsertItems(null, new List<object>() { Activator.CreateInstance(t) }, pl, FocusItem);
+                else
                     handled = false;
-                    break;
             }
+            else
+                switch (key)
+                {
+                    case Key.Delete:
+                        Remove(IsUndoRedo, false);
+                        break;
+                    case Key.X:
+                        if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+                            Cut();
+                        else
+                            handled = false;
+                        break;
+                    case Key.C:
+                        if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+                            Copy();
+                        else
+                            handled = false;
+                        break;
+                    case Key.V:
+                        if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+                            Paste();
+                        else
+                            handled = false;
+                        break;
+                    case Key.Insert:
+                        if (IsCreateNewItems && ItemsSource != null && (FocusItem is IChildCollection c ? c.DropLevel : 1) is int l &&
+                            ItemsCollection.GetLevelType(PasteOptions.PasteType == PasteOptions.PasteTypes.InChildren ? l + 1 : l) is Type t && t.GetInterface(typeof(ITableRow).FullName) != null)
+                            InsertItems(null, new List<object>() { Activator.CreateInstance(t) }, l, FocusItem);
+                        else
+                            handled = false;
+                        break;
+                    default:
+                        handled = false;
+                        break;
+                }
             if (handled)
                 e.Handled = true;
         }
@@ -132,7 +143,7 @@ namespace DataTable
         internal List<UndoRedoManager.RemoveCommand> Remove(bool isRegUndoRedo, bool isGetUndoredo)
         {
             List<UndoRedoManager.RemoveCommand> commands = null;
-            if (!IsRemove)
+            if (ItemsCollection == null || !IsRemove)
                 return commands;
             IsRomoving = true;
             ViewItem fi = null;
@@ -154,7 +165,7 @@ namespace DataTable
 
         internal void Copy()
         {
-            if (!CopyOptions.IsPossibleCopy) return;
+            if (ItemsCollection == null || !CopyOptions.IsPossibleCopy) return;
 
             List<object> items = GetSelectList<object>(out int level);
             if (items == null || items.Count == 0) return;
@@ -217,6 +228,8 @@ namespace DataTable
 
         internal void Paste()
         {
+            if (ItemsCollection == null) return;
+
             //Вставка объекта из буфера
             if (PasteOptions.PasteObject)
                 if (Clipboard.GetData(typeof(ClipboardData).FullName) is ClipboardData data && data.GetObject(ItemsCollection.SourceItemType, true) is List<object> items && items.Count > 0)
@@ -229,8 +242,7 @@ namespace DataTable
             if (PasteOptions.ParseText)
             {
                 string str = Clipboard.GetDataObject()?.GetData(DataFormats.UnicodeText) as string;
-                Type itemType = ItemsCollection.SourceItemType;
-                if (String.IsNullOrEmpty(str) || itemType == null || itemType.GetInterface(typeof(ITableRow).FullName) == null)
+                if (String.IsNullOrEmpty(str))
                     return;
 
                 string[] preArr = str.Split(new string[] { "\r\n" }, StringSplitOptions.RemoveEmptyEntries);
@@ -255,6 +267,7 @@ namespace DataTable
 
                 int level = int.MaxValue;
                 List<object> items = new List<object>();
+                List<Tuple<ITableRow, string[]>> rows = new List<Tuple<ITableRow, string[]>>();
                 if (isSetLevels)
                 {
                     if (dropLevels.Length > 0)
@@ -263,43 +276,49 @@ namespace DataTable
                     for (int i = 0; i <= level; i++)
                         lasLevels.Add(null);
                     for (int i = 0; i < tableArr.Length; i++)
-                    {
-                        object obj = Activator.CreateInstance(itemType);
-                        ITableRow ti = obj as ITableRow;
-                        for (int j = 1; j < tableArr[i].Length; j++)
-                            ti.SetValue(j - 1, tableArr[i][j]?.Trim());
-
-                        if (dropLevels[i] == level)
+                        if (ItemsCollection.GetLevelType(dropLevels[i]) is Type itemType && itemType.GetInterface(typeof(ITableRow).FullName) != null)
                         {
-                            items.Add(ti);
-                            lasLevels[level] = ti;
+                            object obj = Activator.CreateInstance(itemType);
+                            ITableRow ti = obj as ITableRow;
+                            rows.Add(new Tuple<ITableRow, string[]>(ti, tableArr[i]));
+                            //for (int j = 1; j < tableArr[i].Length; j++)
+                            //    ti.SetValue(j - 1, tableArr[i][j]?.Trim());
+                            if (dropLevels[i] == level)
+                            {
+                                items.Add(ti);
+                                lasLevels[level] = ti;
+                            }
+                            else
+                            {
+                                if (lasLevels.Count > dropLevels[i] - 1)
+                                    (lasLevels[dropLevels[i] - 1] as IChildCollection)?.Add(ti);
+                                if (dropLevels[i] < lasLevels.Count)
+                                    lasLevels[dropLevels[i]] = ti;
+                                else if (dropLevels[i] == lasLevels.Count)
+                                    lasLevels.Add(ti);
+                            }
                         }
-                        else
-                        {
-                            if (lasLevels.Count > dropLevels[i] - 1)
-                                (lasLevels[dropLevels[i] - 1] as IChildCollection)?.Add(ti);
-                            if (dropLevels[i] < lasLevels.Count)
-                                lasLevels[dropLevels[i]] = ti;
-                            else if (dropLevels[i] == lasLevels.Count)
-                                lasLevels.Add(ti);
-                        }
-                    }
                 }
                 else
                 {
                     level = 1;
                     for (int i = 0; i < tableArr.Length; i++)
-                    {
-                        object obj = Activator.CreateInstance(itemType); ;
-                        ITableRow ti = obj as ITableRow;
-                        for (int j = 0; j < tableArr[i].Length; j++)
-                            ti.SetValue(j, tableArr[i][j]?.Trim());
-                        items.Add(ti);
-                    }
+                        if (ItemsCollection.SourceItemType is Type itemType && itemType.GetInterface(typeof(ITableRow).FullName) != null)
+                        {
+                            object obj = Activator.CreateInstance(itemType);
+                            ITableRow ti = obj as ITableRow;
+                            rows.Add(new Tuple<ITableRow, string[]>(ti, tableArr[i]));
+                            //for (int j = 0; j < tableArr[i].Length; j++)
+                            //    ti.SetValue(j, tableArr[i][j]?.Trim());
+                            items.Add(ti);
+                        }
                 }
                 if (items.Count > 0)
                 {
                     InsertItems(null, items, level, FocusItem);
+                    foreach (Tuple<ITableRow, string[]> row in rows)
+                        for (int j = 0; j < row.Item2.Length; j++)
+                            row.Item1.SetValue(isSetLevels ? j - 1 : j, row.Item2[j]?.Trim());
                     return;
                 }
             }
@@ -307,15 +326,17 @@ namespace DataTable
 
         internal void InsertItems(object parent, List<object> items, int itemsLevel, ViewItem target)
         {
-            if (items == null || items.Count == 0 || (parent == this && target != null && target.Selected)) return;
+            if (ItemsCollection == null || items == null || items.Count == 0 || (parent == this && target != null && target.Selected)) return;
             if (ItemsCollection.Sort.SortType != SortProperties.SortTypes.None)
             {
-                MessageBox.Show("Корректная вставка объектов возможна только после отмены сортировки");
+                string cn = Thread.CurrentThread.CurrentUICulture.Name;
+                MessageBox.Show(cn == "ru-RU" ? "Корректная вставка объектов возможна только после отмены сортировки" : "Correct insertion of objects is possible only after sorting is canceled");
                 return;
             }
             if (ItemsCollection.Filter.Any)
             {
-                MessageBox.Show("Корректная вставка объектов возможна только после отмены фильтрации");
+                string cn = Thread.CurrentThread.CurrentUICulture.Name;
+                MessageBox.Show(cn == "ru-RU" ? "Корректная вставка объектов возможна только после отмены фильтрации" : "Correct insertion of objects is possible only after filtering is canceled");
                 return;
             }
             List<UndoRedoManager.RemoveCommand> removeCommands = null;
@@ -334,7 +355,7 @@ namespace DataTable
                     select = true;
                 }
             }
-            else if ((target == null ? ItemsCollection.Count - 1 : target.Index) is int index && index >= 0)
+            else if ((target == null ? ItemsCollection.Count - 1 : target.Index) is int index && index >= 0 && index < ItemsCollection.Count)
             {
                 if (PasteOptions.PasteType == PasteOptions.PasteTypes.InLevel)
                 {
@@ -377,7 +398,7 @@ namespace DataTable
                 }
                 else if (PasteOptions.PasteType == PasteOptions.PasteTypes.InChildren && ItemsCollection.GetItem(index) is IChildCollection collection)
                 {
-                    int iIndex = collection.Count - 1;
+                    int iIndex = collection.Count;
                     collection.InsertRange(iIndex, items);
                     collection.Dropped = true;
                     if (IsUndoRedo)
@@ -399,7 +420,7 @@ namespace DataTable
 
         public virtual List<object> FilesToItem(string[] files)
         {
-            return FilesToItemConverter == null ? new List<object>() : FilesToItemConverter.Invoke();
+            return FilesToItemConverter == null ? new List<object>() : FilesToItemConverter.Invoke(files);
         }
 
         public void SpecialInsertItem(List<object> items, int level, ViewItem target)

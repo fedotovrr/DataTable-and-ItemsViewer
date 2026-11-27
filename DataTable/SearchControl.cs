@@ -21,9 +21,11 @@ namespace DataTable
     {
         private bool isSearch = true;
         private bool isReplace = true;
+        private bool isLevelsFilter = false;
         private TextBox SearchText;
         private TextBox ReplaceText;
         private CheckBox Reg;
+        private TextBox LevelFilterText;
 
         private Table Table;
 
@@ -32,6 +34,8 @@ namespace DataTable
         public bool IsSearch { get => isSearch; set { if (isSearch != value) { isSearch = value; NotifyPropertyChanged(); } } }
 
         public bool IsReplace { get => isReplace; set { if (isReplace != value) { isReplace = value; NotifyPropertyChanged(); } } }
+
+        public bool IsLevelsFilter { get => isLevelsFilter; set { if (isLevelsFilter != value) { isLevelsFilter = value; NotifyPropertyChanged(); } } }
 
         public SearchControl(Table parent)
         {
@@ -80,11 +84,11 @@ namespace DataTable
             g1.Children.Add(hb);
             g1.Children.Add(cb);
 
-            Grid g2 = new Grid() { Margin = new Thickness(0, 8, 0, 0) };
+            Grid g2 = new Grid() { Height = 22, Margin = new Thickness(0, 8, 0, 0) };
             g2.SetBinding(GridSplitter.IsEnabledProperty, new Binding(nameof(IsSearch)) { Source = this });
             g2.ColumnDefinitions.Add(new ColumnDefinition() { MaxWidth = 45 });
             g2.ColumnDefinitions.Add(new ColumnDefinition());
-            g2.ColumnDefinitions.Add(new ColumnDefinition(){ MaxWidth = 70 });
+            g2.ColumnDefinitions.Add(new ColumnDefinition(){ MaxWidth = 80 });
             TextBlock pt = new TextBlock() { Text = cn == "ru-RU" ? "Поиск" : "Search" };
             SearchText = new TextBox();
             Button pb = new Button() { Content = cn == "ru-RU" ? "Найти" : "Find", Margin = new Thickness(5,0,0,0) };
@@ -95,11 +99,11 @@ namespace DataTable
             g2.Children.Add(SearchText);
             g2.Children.Add(pb);
 
-            Grid g3 = new Grid() { Margin = new Thickness(0, 5, 0, 0) };
+            Grid g3 = new Grid() { Height = 22, Margin = new Thickness(0, 5, 0, 0) };
             g3.SetBinding(GridSplitter.IsEnabledProperty, new Binding(nameof(IsReplace)) { Source = this });
             g3.ColumnDefinitions.Add(new ColumnDefinition() { MaxWidth = 45 });
             g3.ColumnDefinitions.Add(new ColumnDefinition());
-            g3.ColumnDefinitions.Add(new ColumnDefinition() { MaxWidth = 70 });
+            g3.ColumnDefinitions.Add(new ColumnDefinition() { MaxWidth = 80 });
             TextBlock rt = new TextBlock() { Text = cn == "ru-RU" ? "Замена" : "Replacement" };
             ReplaceText = new TextBox();
             Button rb = new Button() { Content = cn == "ru-RU" ? "Заменить" : "Replace", Margin = new Thickness(5, 0, 0, 0) };
@@ -112,10 +116,26 @@ namespace DataTable
 
             Reg = new CheckBox() { Content = cn == "ru-RU" ? "Учитывать регистр" : "Match case", Margin = new Thickness(0, 5, 0, 0) };
 
+            Grid g4 = new Grid() { Height = 22, Margin = new Thickness(0, 20, 0, 10) };
+            g4.SetBinding(GridSplitter.VisibilityProperty, new Binding(nameof(IsLevelsFilter)) { Source = this, Converter = new BooleanToVisibilityConverter() });
+            g4.ColumnDefinitions.Add(new ColumnDefinition() { MaxWidth = 45 });
+            g4.ColumnDefinitions.Add(new ColumnDefinition());
+            g4.ColumnDefinitions.Add(new ColumnDefinition() { MaxWidth = 80 });
+            TextBlock lt = new TextBlock() { Text = cn == "ru-RU" ? "Уровни" : "Levels" };
+            LevelFilterText = new TextBox();
+            Button fb = new Button() { Content = cn == "ru-RU" ? "Применить" : "Apply", Margin = new Thickness(5, 0, 0, 0) };
+            fb.Click += FilterButton_Click;
+            Grid.SetColumn(LevelFilterText, 1);
+            Grid.SetColumn(fb, 2);
+            g4.Children.Add(lt);
+            g4.Children.Add(LevelFilterText);
+            g4.Children.Add(fb);
+
             stackPanel.Children.Add(g1);
             stackPanel.Children.Add(g2);
             stackPanel.Children.Add(g3);
             stackPanel.Children.Add(Reg);
+            stackPanel.Children.Add(g4);
         }
 
         private void NotifyPropertyChanged([CallerMemberName] string propertyName = "")
@@ -126,7 +146,13 @@ namespace DataTable
         public void Open()
         {
             Visibility = Visibility.Visible;
-            SearchText?.Focus();
+            if (SearchText != null)
+            {
+                string t = SearchText.Text;
+                SearchText.Text = null;
+                SearchText.SelectedText = t;
+                SearchText.Focus();
+            }
         }
 
         public void Close()
@@ -150,7 +176,12 @@ namespace DataTable
                     SearchCloseButton_Click(null, null);
                     break;
                 case Key.Enter:
-                    SearchButton_Click(null, null);
+                    if (ReplaceText.IsFocused)
+                        ReplaceButton_Click(sender, e);
+                    else if (LevelFilterText.IsFocused)
+                        FilterButton_Click(sender, e);
+                    else
+                        SearchButton_Click(null, null);
                     break;
                 default:
                     handled = false;
@@ -250,6 +281,43 @@ namespace DataTable
                 if (il.Substring(i, pl.Length) == pl)
                     ret = input.Substring(0, i) + replacement + input.Substring(i + pl.Length, input.Length - (i + pl.Length));
             return ret;
+        }
+
+        private void FilterButton_Click(object sender, RoutedEventArgs e)
+        {
+            Table table = Table;
+            table.ItemsCollection.Filter.Remove(table.ItemsCollection.Filter.GetItems(-1));
+            if (ToIntArray(LevelFilterText.Text) is List<int> items && items.Any())
+                foreach (int item in items)
+                    table.ItemsCollection.Filter.Add(new Header.FilterItem((byte)item));
+        }
+
+        public static List<int> ToIntArray(string value) => ToIntArray(value, new char[] { '…', '.', '—', '–', '−', '-', ':' }, new char[] { ' ', ',', ';' });
+
+        public static List<int> ToIntArray(string value, char[] rangeSeparators, char[] separators)
+        {
+            List<int> array = new List<int>();
+            if (!string.IsNullOrEmpty(value) && rangeSeparators?.Length > 0 && separators?.Length > 0)
+            {
+                char rc = rangeSeparators.First();
+                char sc = separators.First();
+                for (int i = 0; i < rangeSeparators.Length; i++)
+                    value = value.Replace(rangeSeparators[i], rc);
+                for (int i = 0; i < separators.Length; i++)
+                    value = value.Replace(separators[i], sc);
+                value = new string(value.Where(c => char.IsDigit(c) || c == rc || c == sc).ToArray());
+                string[] values = value.Split(sc);
+                for (int i = 0; i < values.Length; i++)
+                {
+                    int[] range = values[i].Split(rc).Select(x => int.TryParse(x, out int v) ? v : 0).Where(x => x > 0).ToArray();
+                    if (range.Length == 1)
+                        array.Add(range[0]);
+                    else
+                        for (int j = 1; j < range.Length; j++)
+                            array.AddRange(Enumerable.Range(Math.Min(range[j - 1], range[j]), Math.Abs(range[j - 1] - range[j]) + 1));
+                }
+            }
+            return array.Distinct().OrderBy(x => x).ToList();
         }
     }
 }

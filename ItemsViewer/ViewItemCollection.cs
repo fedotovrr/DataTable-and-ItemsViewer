@@ -1,11 +1,11 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Xml.Serialization;
+using System.Linq;
 
 namespace ItemsViewer
 {
@@ -13,7 +13,7 @@ namespace ItemsViewer
     /// Не наследуйте этот класс, если хотите использовать дубликаты объектов в коллекции ItemsSource
     /// </summary>
     [Serializable]
-    public class ViewItemCollection : ViewItem, IChildCollection, INotifyCollectionChanged
+    public class ViewItemCollection<T> : ViewItem, IChildCollection, INotifyCollectionChanged
     {
         //Drop
 
@@ -29,19 +29,7 @@ namespace ItemsViewer
         public byte DropLevel { get => dropLevel; set => dropLevel = value; }
 
         [XmlIgnore]
-        public bool Dropped
-        {
-            get => dropped;
-            set
-            {
-                if (dropped != value)
-                {
-                    dropped = value;
-                    NotifyPropertyChanged();
-                    //((NotifyCollectionChangedEventHandler)EventHandlerList?[CollectionChangedEventKey])?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
-                }
-            }
-        }
+        public bool Dropped { get => dropped; set => ValueSetter(ref dropped, value); }
 
         [XmlIgnore]
         public bool DropMarkVisible => Children.Count > 0;
@@ -53,29 +41,30 @@ namespace ItemsViewer
         public IChildCollection Parent { get; set; }
 
         [XmlIgnore]
-        private ObservableCollection<object> children;
+        private ObservableCollection<T> children;
 
         [XmlIgnore]
-        public ObservableCollection<object> Children { get { if (children == null) children = new ObservableCollection<object>(); return children; } set => children = value; }
+        public virtual ObservableCollection<T> Children 
+        { 
+            get => children ?? (children = new ObservableCollection<T>());
+            set => children = value;
+        }
 
         [XmlArray(nameof(Children))]
         [Browsable(false), EditorBrowsable(EditorBrowsableState.Never), DebuggerBrowsable(DebuggerBrowsableState.Never)]
-        public object[] SerializableChildren
+        public virtual T[] SerializableChildren
         {
-            get
-            {
-                if (Children.Count == 0) return null;
-                object[] arr = new object[Children.Count];
-                for (int i = 0; i < Children.Count; i++)
-                    arr[i] = Children[i];
-                return arr;
-            }
+            get => Children.Count == 0 ? null : Children?.ToArray();
             set
             {
                 Children.Clear();
                 if (value != null)
+                {
                     for (int i = 0; i < value.Length; i++)
+                    {
                         Children.Add(value[i]);
+                    }
+                }
             }
         }
 
@@ -100,8 +89,7 @@ namespace ItemsViewer
             }
             remove
             {
-                if (EventHandlerList != null)
-                    EventHandlerList.RemoveHandler(CollectionChangedEventKey, value);
+                EventHandlerList?.RemoveHandler(CollectionChangedEventKey, value);
             }
         }
 
@@ -118,18 +106,28 @@ namespace ItemsViewer
 
         public virtual void Add(object item)
         {
-            bool oldmarck = DropMarkVisible;
-            Children.Add(item);
-            if (DropMarkVisible != oldmarck)
-                NotifyPropertyChanged("DropMarkVisible");
+            if (item is T it)
+            {
+                bool oldmarck = DropMarkVisible;
+                Children.Add(it);
+                if (DropMarkVisible != oldmarck)
+                {
+                    NotifyPropertyChanged(nameof(DropMarkVisible));
+                }
+            }
         }
 
         public virtual void Insert(int index, object item)
         {
-            bool oldmarck = DropMarkVisible;
-            Children.Insert(index, item);
-            if (DropMarkVisible != oldmarck)
-                NotifyPropertyChanged("DropMarkVisible");
+            if (item is T it)
+            {
+                bool oldmarck = DropMarkVisible;
+                Children.Insert(index, it);
+                if (DropMarkVisible != oldmarck)
+                {
+                    NotifyPropertyChanged(nameof(DropMarkVisible));
+                }
+            }
         }
 
         public virtual void InsertRange(int index, IEnumerable<object> collection)
@@ -139,21 +137,31 @@ namespace ItemsViewer
             bool oldmarck = DropMarkVisible;
             foreach (object item in collection)
             {
-                Children.Insert(index, item);
-                index++;
+                if (item is T it)
+                {
+                    Children.Insert(index, it);
+                    index++;
+                }
             }
+
             Children.CollectionChanged += Children_CollectionChanged;
             if (DropMarkVisible != oldmarck)
-                NotifyPropertyChanged("DropMarkVisible");
+            {
+                NotifyPropertyChanged(nameof(DropMarkVisible));
+            }
+
             Children_CollectionChanged(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, collection));
         }
 
         public virtual bool Remove(object item)
         {
             bool oldmarck = DropMarkVisible;
-            bool ret = Children.Remove(item);
+            bool ret = item is T it && Children.Remove(it);
             if (DropMarkVisible != oldmarck)
-                NotifyPropertyChanged("DropMarkVisible");
+            {
+                NotifyPropertyChanged(nameof(DropMarkVisible));
+            }
+
             return ret;
         }
 
@@ -162,7 +170,7 @@ namespace ItemsViewer
             if (Children.Count > 0)
             {
                 Children.Clear();
-                NotifyPropertyChanged("DropMarkVisible");
+                NotifyPropertyChanged(nameof(DropMarkVisible));
             }
         }
     }

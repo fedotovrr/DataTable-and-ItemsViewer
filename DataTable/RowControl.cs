@@ -10,11 +10,16 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using ItemsViewer;
+using System.Windows.Shapes;
+using System.Globalization;
 
 namespace DataTable
 {
     public partial class RowControl : Grid
     {
+        private static BooleanToVisibilityConverter BVC = new BooleanToVisibilityConverter();
+        private static BooleanToVisibilityConverter BVCI = new BooleanToVisibilityConverter() { Inversion = true };
+
         public static DataTemplate Template
         {
             get
@@ -29,7 +34,7 @@ namespace DataTable
         private Border SelectBorder = new Border() { Visibility = Visibility.Collapsed };
         private Border DropOverBorder = new Border() { Visibility = Visibility.Collapsed };
         private Border FocusBorder = new Border() { BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 1, 1), Visibility = Visibility.Collapsed };
-        private ToggleButton DroppedMarker = new ToggleButton() { Width = 9, Height = 9, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(3,6,3,3), Focusable = false };
+        private ToggleButton DroppedMarker = new ToggleButton() { Width = 9, Height = 9, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, VerticalContentAlignment = VerticalAlignment.Top, HorizontalContentAlignment = HorizontalAlignment.Left, Margin = new Thickness(3,6,3,3), Focusable = false, BorderThickness = new Thickness(0), Padding = new Thickness(0) };
         internal Table ParentTable;
         private object _DataContext;
 
@@ -62,19 +67,22 @@ namespace DataTable
             Children.Add(SelectBorder);
             Children.Add(DropOverBorder);
             Children.Add(RowGrid);
-            SelectBorder.SetBinding(Border.VisibilityProperty, new Binding(nameof(ViewItem.Selected)) { Converter = new BooleanToVisibilityConverter() });
-            FocusBorder.SetBinding(Border.VisibilityProperty, new Binding(nameof(ViewItem.Focused)) { Converter = new BooleanToVisibilityConverter() });
+            SelectBorder.SetBinding(Border.VisibilityProperty, new Binding(nameof(ViewItem.Selected)) { Converter = BVC });
+            FocusBorder.SetBinding(Border.VisibilityProperty, new Binding(nameof(ViewItem.Focused)) { Converter = BVC });
             DroppedMarker.SetBinding(ToggleButton.IsCheckedProperty, new Binding(nameof(IChildCollection.Dropped)) { Mode = BindingMode.TwoWay });
-            DroppedMarker.SetBinding(ToggleButton.VisibilityProperty, new Binding(nameof(IChildCollection.DropMarkVisible)) { Converter = new BooleanToVisibilityConverter() });
+            DroppedMarker.SetBinding(ToggleButton.VisibilityProperty, new Binding(nameof(IChildCollection.DropMarkVisible)) { Converter = BVC });
             DroppedMarker.Click += DroppedMarker_Click;
+            Path p1 = new Path() { Data = Geometry.Parse("M 1,4.5 8,4.5"), Stroke = Brushes.Black };
+            Path p2 = new Path() { Data = Geometry.Parse("M 4.5,1 4.5,8"), Stroke = Brushes.Black };
+            p2.SetBinding(Path.VisibilityProperty, new Binding(nameof(IChildCollection.Dropped)) { Converter = BVCI });
+            DroppedMarker.Content = new Grid() { Children = { p1, p2} };
             Grid.SetColumnSpan(FocusBorder, 2);
-
             Cells = new CellSelector(this);
         }
 
         private void DroppedMarker_Click(object sender, RoutedEventArgs e)
         {
-            if (ParentTable != null && (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift && _DataContext is ViewItemCollection vc)
+            if (ParentTable != null && (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift && _DataContext is IChildCollection vc)
                 ParentTable.SetDrop(vc);
         }
 
@@ -171,6 +179,7 @@ namespace DataTable
             if (e.ChangedButton != MouseButton.Left) return;
             if (ParentTable != null)
             {
+                ParentTable.EndEdit(true);
                 ParentTable.FocusColumn = RowGrid.Children.IndexOf(sender as UIElement);
                 ParentTable.DragPoint = PointToScreen(Mouse.GetPosition(this));
             }
@@ -188,7 +197,7 @@ namespace DataTable
                 int focusColumn = CellInfo.GetFocusColumn(cells, ParentTable.FocusColumn);
                 if (FocusBorder.Parent is Grid oldFocusCell && RowGrid.Children.IndexOf(oldFocusCell) != focusColumn)
                     oldFocusCell.Children.Remove(FocusBorder);
-                if (FocusBorder.Parent == null)
+                if (FocusBorder.Parent == null && focusColumn >= 0 && focusColumn < RowGrid.Children.Count)
                     ((Grid)RowGrid.Children[focusColumn]).Children.Add(FocusBorder);
             }
         }
@@ -278,6 +287,7 @@ namespace DataTable
                     //Обновление ячеек
                     Grid cell = RowGrid.Children[i] as Grid;
                     cell.Background = new SolidColorBrush(cells[i].Background);
+                    cell.ToolTip = cells[i].ToolTip;
                     TextBlock text = (TextBlock)((Grid)cell.Children[1]).Children[0];
                     text.Text = cells[i].Value;
                     text.TextWrapping = cells[i].TextWrapping;
@@ -309,20 +319,19 @@ namespace DataTable
 
             public int Count => source.RowGrid.Children.Count;
 
-            public Grid this[int index]
-            {
-                get
-                {
-                    if (source != null && index >= 0 && index < source.RowGrid.Children.Count)
-                        return (Grid)((Grid)source.RowGrid.Children[index]).Children[1];
-                    return null;
-                }
-            }
+            public Grid this[int index] => source != null && index >= 0 && index < source.RowGrid.Children.Count ? (Grid)((Grid)source.RowGrid.Children[index]).Children[1] : null;
 
-            internal CellSelector(RowControl source)
-            {
-                this.source = source;
-            }
+            internal CellSelector(RowControl source) => this.source = source;
+        }
+
+        public class BooleanToVisibilityConverter : IValueConverter
+        {
+            public bool Inversion { get; set; }
+
+            public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+                value is bool b && b == true ? (Inversion ? Visibility.Collapsed : Visibility.Visible) : (Inversion ? Visibility.Visible : Visibility.Collapsed);
+
+            public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotImplementedException();
         }
     }
 }

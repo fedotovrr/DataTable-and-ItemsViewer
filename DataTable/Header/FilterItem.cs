@@ -12,25 +12,37 @@ namespace DataTable.Header
     {
         private string _value;
         private bool _isChecked = true;
-        public bool IsUser;
+        private bool _isReg;
         public int Column;
+        public byte Level;
 
-        public string Value { get => _value; set { if (_value != value) { _value = value; NotifyPropertyChanged(); } } }
+
+        public string Value { get => _value; set { if (_value != value) { _value = value; NotifyPropertyChanged(); NotifyPropertyChanged(nameof(Text)); } } }
 
         public bool IsChecked { get => _isChecked; set { if (_isChecked != value) { _isChecked = value; NotifyPropertyChanged(); } } }
 
+        public bool IsReg { get => _isReg; set { if (_isReg != value) { _isReg = value; NotifyPropertyChanged(); NotifyPropertyChanged(nameof(Text)); } } }
+
+        public string Text => (_isReg ? "Reg: " : null) + _value;
+
         public event PropertyChangedEventHandler PropertyChanged;
 
-        public FilterItem(string value, int column, bool isUser = false)
+        public FilterItem(string value, int column, bool isReg)
         {
             _value = value;
             Column = column;
-            IsUser = isUser;
+            _isReg = isReg;
+        }
+
+        public FilterItem(byte level)
+        {
+            Column = -1;
+            Level = level;
         }
 
         public bool Equals(FilterItem item)
         {
-            return IsUser == item.IsUser && Column == item.Column && Value == item.Value;
+            return Column == item.Column && Value == item.Value && Level == item.Level;
         }
 
         public void NotifyPropertyChanged([CallerMemberName] string propertyName = "")

@@ -23,6 +23,7 @@ namespace DataTable
         private int focusColumn;
         private bool trySort;
         private bool tryFilter;
+        private bool isNoneColumn;
 
 
         public event PropertyChangedEventHandler PropertyChanged;
@@ -41,7 +42,6 @@ namespace DataTable
                 {
                     focusColumn = newValue;
                     FocusColumnIntoView();
-                    EndEdit(true);
                     NotifyPropertyChanged();
                 }
             }
@@ -53,11 +53,22 @@ namespace DataTable
 
         public bool TryFilter { get => tryFilter; set { if (tryFilter != value) { tryFilter = value; NotifyPropertyChanged(); } } }
 
-        public bool IsActual { get; set; }
-
         public bool IsCreateNewItems = true;
 
-        internal bool IsNoneColumn;
+        public bool IsNoneColumn 
+        { 
+            get => isNoneColumn; 
+            set 
+            {
+                if (isNoneColumn != value)
+                {
+                    isNoneColumn = value;
+                    HeaderContainer.Visibility = isNoneColumn ? Visibility.Collapsed : Visibility.Visible;
+                    Refresh();
+                    NotifyPropertyChanged(); 
+                }
+            }
+        }
 
         public Table()
         {
@@ -88,20 +99,26 @@ namespace DataTable
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
 
-        public void InitNoneColumns()
-        {
-            ((StackPanel)HeaderContainer.Children[0]).Height = 0;
-            IsNoneColumn = true;
-        }
-
         private void Table_ItemsSourceChanged(object sender, EventArgs e)
         {
-            string[] head = Header.GetHeaderText();
-            double[] width = Header.GetDoubleWidth();
-            Header = new HeaderCellSelector(this);
-            Header.SetText(head);
-            Header.SetWidth(width);
+            IEnumerable<HeaderInfo> h = new HeaderInfo[0];
+            try { h = ItemsCollection?.SourceItemType is Type t && Activator.CreateInstance(t) is ITableRow row ? row.GetHeader() : null; }
+            catch { }
+            SetHeader(h?.ToArray());
             UndoRedoClearBuffer();
+            EndEdit(false);
+        }
+
+        public void SetHeader(HeaderInfo[] header)
+        {
+            Header = new HeaderCellSelector(this);
+            Header.SetHeader(header);
+        }
+
+        public void SetHeader(Dictionary<string, double> header)
+        {
+            Header = new HeaderCellSelector(this);
+            Header.SetHeader(header);
         }
 
         public void UndoRedoClearBuffer()
@@ -134,7 +151,6 @@ namespace DataTable
         internal override void ItemCollection_CollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
         {
             if (dropBlock) return;
-            IsActual = false;
             if (!IsInserting && !IsRomoving && !UndoRedoManager.IsPerforming)
                 UndoRedoManager.ClearBuffer();
             base.ItemCollection_CollectionChanged(sender, e);
@@ -194,10 +210,10 @@ namespace DataTable
         }
 
 
-        //Костыль дроб уровней через шифт
+        //Костыль дроп уровней через шифт
 
         private bool dropBlock = false;
-        public void SetDrop(ViewItemCollection vc)
+        public void SetDrop(IChildCollection vc)
         {
             dropBlock = true;
             bool value = vc.Dropped;
@@ -211,7 +227,7 @@ namespace DataTable
 
         private void SetDrop(object item, byte level, bool value)
         {
-            if (item is ViewItemCollection collection)
+            if (item is IChildCollection collection)
             {
                 if (collection.DropLevel == level)
                     collection.Dropped = value;

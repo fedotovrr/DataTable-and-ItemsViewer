@@ -49,7 +49,6 @@ namespace DataTable
                                 UndropParents(reads[i].Item);
                             }
                         _LastIndex--;
-                        _parent.IsActual = false;
                         _parent.Select(reads.Select(x => x.Item));
                         if (column > -1) _parent.FocusColumn = column;
                     }
@@ -65,7 +64,6 @@ namespace DataTable
                                 UndropParents(collection);
                             }
                         _LastIndex--;
-                        _parent.IsActual = false;
                         _parent.Select(removes.Select(x => x.Item));
                     }
                     else if (_buffer[_LastIndex] is MoveCommand move)
@@ -94,7 +92,6 @@ namespace DataTable
                             _parent.Select(move.RemoveItems.Select(x => x.Item));
                         }
                         _LastIndex--;
-                        _parent.IsActual = false;
                     }
                 }
                 IsPerforming = false;
@@ -123,7 +120,6 @@ namespace DataTable
                                 UndropParents(reads[i].Item);
                             }
                         _LastIndex++;
-                        _parent.IsActual = false;
                         _parent.Select(reads.Select(x => x.Item));
                         if (column > -1) _parent.FocusColumn = column;
                     }
@@ -131,7 +127,6 @@ namespace DataTable
                     {
                         _parent.ItemsCollection.Remove(removes.Select(x => x.Item).ToList(), false);
                         _LastIndex++;
-                        _parent.IsActual = false;
                     }
                     else if (_buffer[index] is MoveCommand move)
                     {
@@ -150,7 +145,6 @@ namespace DataTable
                             _parent.Select(move.PasteCommand.Items);
                         }
                         _LastIndex++;
-                        _parent.IsActual = false;
                     }
                 }
                 IsPerforming = false;

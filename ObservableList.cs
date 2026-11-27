@@ -36,36 +36,33 @@ namespace ItemsViewer.Collection
         public bool IsSynchronized => ((IList)Source).IsSynchronized;
 
 
-        public ObservableList()
-        {
+        public ObservableList() { }
 
-        }
-
-        public ObservableList(IEnumerable<T> collection)
-        {
-            Source.AddRange(collection);
-        }
+        public ObservableList(IEnumerable<T> collection) => Source.AddRange(collection);
 
         public void AddRange(IEnumerable<T> collection)
         {
-            Source.AddRange(collection);
-            CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, collection is IList list ? list : collection.ToList()));
+            if (collection == null) return;
+            List<T> c = collection.ToList();
+            Source.AddRange(c);
+            CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, c));
         }
 
         public void AddRange(IEnumerable collection)
         {
-            bool add = false;
+            List<object> c = new List<object>();
             foreach (object item in collection)
                 if (((IList)Source).Add(item) >= 0)
-                    add = true;
-            if (add)
-                CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, collection is IList list ? list : collection));
+                    c.Add(item);
+            if (c.Count > 0)
+                CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, c));
         }
 
         public void InsertRange(int index, IEnumerable<T> collection)
         {
-            Source.InsertRange(index, collection);
-            CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, (IList)collection));
+            List<T> c = collection.ToList();
+            Source.InsertRange(index, c);
+            CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, c));
         }
 
         public void RemoveRange(IEnumerable<T> collection)
@@ -92,15 +89,9 @@ namespace ItemsViewer.Collection
             CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
         }
 
-        public bool Contains(object value)
-        {
-            return ((IList)Source).Contains(value);
-        }
+        public bool Contains(object value) => ((IList)Source).Contains(value);
 
-        public void CopyTo(Array array, int index)
-        {
-            ((IList)Source).CopyTo(array, index);
-        }
+        public void CopyTo(Array array, int index) => ((IList)Source).CopyTo(array, index);
 
         public IEnumerator GetEnumerator()
         {
@@ -108,10 +99,7 @@ namespace ItemsViewer.Collection
                 yield return this[i];
         }
 
-        public int IndexOf(object value)
-        {
-            return ((IList)Source).IndexOf(value);
-        }
+        public int IndexOf(object value) => ((IList)Source).IndexOf(value);
 
         public void Insert(int index, object value)
         {
@@ -132,10 +120,7 @@ namespace ItemsViewer.Collection
             CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Remove, value));
         }
 
-        public int IndexOf(T item)
-        {
-            return Source.IndexOf(item);
-        }
+        public int IndexOf(T item) => Source.IndexOf(item);
 
         public void Insert(int index, T item)
         {
@@ -149,15 +134,9 @@ namespace ItemsViewer.Collection
             CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, item));
         }
 
-        public bool Contains(T item)
-        {
-            return Source.Contains(item);
-        }
+        public bool Contains(T item) => Source.Contains(item);
 
-        public void CopyTo(T[] array, int arrayIndex)
-        {
-            Source.CopyTo(array, arrayIndex);
-        }
+        public void CopyTo(T[] array, int arrayIndex) => Source.CopyTo(array, arrayIndex);
 
         public bool Remove(T item)
         {
@@ -172,5 +151,7 @@ namespace ItemsViewer.Collection
             for (int i = 0; i < Count; i++)
                 yield return this[i];
         }
+
+        public void ForEach(Action<T> action) => Source.ForEach(action);
     }
 }

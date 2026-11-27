@@ -2,6 +2,7 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Linq;
+using System.Threading;
 using System.Timers;
 using System.Windows;
 using System.Windows.Controls;
@@ -15,14 +16,14 @@ namespace ItemsViewer
     //Отрисовка и скруллы
     public partial class ItemsViewer : UserControl
     {
-        private readonly object RefreshLock = new object();
+        private object RefreshLock = new object();
 
         private int TopItemIndex;
         private int ViewCount;
         private double ScrollViewCount;
         private double ScrollOffset;
         private double PanelOffset;
-        private Timer RefreshDelay = new Timer(3);
+        private System.Timers.Timer RefreshDelay = new System.Timers.Timer(3);
 
         internal Grid HeaderContainer = new Grid();
         internal Grid ControlGrid;
@@ -32,7 +33,11 @@ namespace ItemsViewer
         private ScrollBar ItemsVSB;
         internal ScrollBar ItemsHSB;
 
-        private DataTemplate itemTemplate;
+        private Orientation _orientation = Orientation.Vertical;
+        private bool _scrollable = true;
+        private bool _reverse = false;
+
+        private DataTemplate _itemTemplate;
 
         internal virtual ViewCollection ItemsCollection { get; set; }
 
@@ -44,51 +49,72 @@ namespace ItemsViewer
 
         public double HorizontalScrollValue { get => ItemsHSB.Value; set { if (ItemsHSB.Value != value) { ItemsHSB.Value = value; RefreshHScroll(); } } }
 
+        public Orientation Orientation { get => _orientation; set { if (value != _orientation) { _orientation = value; RefreshOrientation(); } } }
+
+        public bool Scrollable { get => _scrollable; set { if (value != _scrollable) { _scrollable = value; RefreshOrientation(); } } }
+
+        public bool Reverse { get => _reverse; set { if (value != _reverse) { _reverse = value; RefreshOrientation(); } } }
+
         public event ScrollEventHandler VerticalScroll;
 
         public event ScrollEventHandler HorizontalScroll;
 
-        public bool HorizontalScrollable { get => ContentContainer?.Orientation == Orientation.Horizontal; set { if (ContentContainer == null) return; if (value) { ContentContainer.Orientation = Orientation.Horizontal; ItemsHSB.Visibility = Visibility.Visible; } else { ContentContainer.Orientation = Orientation.Vertical; ItemsHSB.Visibility = Visibility.Collapsed; } Refresh(); } }
-
-        public DataTemplate ItemTemplate
+        private void RefreshOrientation()
         {
-            get
+            if (_orientation == Orientation.Vertical)
             {
-                return itemTemplate;
+                ItemsHSB.Value = 0;
+                ItemsHSB.Visibility = _scrollable ? Visibility.Visible : Visibility.Collapsed;
+                ItemsVSB.Visibility = Visibility.Visible;
             }
-            set
+            else
             {
-                itemTemplate = value;
-                ClearChild();
+                ItemsHSB.Visibility = Visibility.Visible;
+                ItemsVSB.Visibility = _scrollable ? Visibility.Visible : Visibility.Collapsed;
+                ItemsVSB.Value = 0;
             }
+            ItemsPanel.Orientation = _orientation;
+            ContentContainer.Orientation = _orientation == Orientation.Vertical ? (_scrollable ? Orientation.Horizontal : Orientation.Vertical) : (_scrollable ? Orientation.Vertical : Orientation.Horizontal);
+
+            ItemsHSB.RenderTransform = ItemsVSB.RenderTransform = null;
+            (_orientation == Orientation.Vertical ? ItemsVSB : ItemsHSB).RenderTransform = new RotateTransform() { Angle = _reverse ? 180 : 0 };
+            Refresh();
+        }
+
+        public DataTemplate ItemTemplate { get => _itemTemplate; set => SetValue(ItemTemplateProperty, value); }
+
+        public static readonly DependencyProperty ItemTemplateProperty = DependencyProperty.Register(nameof(ItemTemplate), typeof(DataTemplate), typeof(ItemsViewer),
+            new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsMeasure, (o, e) => ((ItemsViewer)o).ItemTemplateChange(e.NewValue as DataTemplate)));
+
+        private void ItemTemplateChange(DataTemplate value)
+        {
+            _itemTemplate = value;
+            ClearChild();
         }
 
 
-        public object ItemsSource
+        public object ItemsSource { get => ItemsCollection?.Source; set => SetValue(ItemsSourceProperty, value); }
+
+        public static readonly DependencyProperty ItemsSourceProperty = DependencyProperty.Register(nameof(ItemsSource), typeof(object), typeof(ItemsViewer),
+            new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsMeasure, (o, e) => ((ItemsViewer)o).ItemsSourceChange(e.NewValue)));
+
+        private void ItemsSourceChange(object value)
         {
-            get
+            if (ItemsCollection != null)
             {
-                return ItemsCollection?.Source;
+                ItemsCollection.CollectionChanged -= ItemCollection_CollectionChanged;
+                ClearChild();
+                ItemsCollection.Dispose();
             }
-            set
+            if (value != null)
             {
-                if (ItemsSource == value) return;
-                if (ItemsCollection != null)
-                {
-                    ItemsCollection.CollectionChanged -= ItemCollection_CollectionChanged;
-                    ClearChild();
-                    ItemsCollection.Dispose();
-                }
-                if (value != null)
-                {
-                    ItemsCollection = new ViewCollection(value);
-                    ItemsCollection.CollectionChanged += ItemCollection_CollectionChanged;
-                }
-                else
-                    ItemsCollection = null;
-                ItemsSourceChanged?.Invoke(this, null);
-                Refresh();
+                ItemsCollection = new ViewCollection(value);
+                ItemsCollection.CollectionChanged += ItemCollection_CollectionChanged;
             }
+            else
+                ItemsCollection = null;
+            ItemsSourceChanged?.Invoke(this, null);
+            Refresh();
         }
 
         internal void ScrollIntoView(ViewItem item)
@@ -100,17 +126,19 @@ namespace ItemsViewer
 
         public void ScrollIntoView(int index)
         {
+            if (ItemsCollection == null)
+                return;
             index = ItemsCollection.CheckIndex(index);
             int endIndex = TopItemIndex + ViewCount - 1;
             if (index <= TopItemIndex)
             {
                 TopItemIndex = index;
-                RefreshMethod(1);
+                RefreshInvoke(1);
             }
             else if (index >= endIndex)
             {
                 TopItemIndex = index;
-                RefreshMethod(2);
+                RefreshInvoke(2);
             }
         }
 
@@ -128,7 +156,8 @@ namespace ItemsViewer
             SnapsToDevicePixels = true;
             ClipToBounds = true;
             Focusable = true;
-            FocusVisualStyle = null;
+            IsTabStop = true;
+            //FocusVisualStyle = null;
             //BorderThickness = new Thickness(1);
             //BorderBrush = Brushes.Blue;
 
@@ -143,9 +172,8 @@ namespace ItemsViewer
 
             //панель элементов
             ItemsPanel = new StackPanel();
-
-            ContentContainer = new StackPanel() { Orientation = Orientation.Horizontal, ClipToBounds = true };
-            ContentContainer.Children.Add (ItemsPanel);
+            ContentContainer = new StackPanel() { ClipToBounds = true };
+            ContentContainer.Children.Add(ItemsPanel);
 
             ItemsBorder = new Border() { AllowDrop = true, Background = new SolidColorBrush(new Color { A = 0, B = 0, R = 0, G = 0 }) };
             //ItemsBorder.BorderThickness = new Thickness(1);
@@ -156,49 +184,59 @@ namespace ItemsViewer
             ControlGrid.Children.Add(ItemsBorder);
 
             //скруллы
-            ItemsVSB = new ScrollBar { Orientation = Orientation.Vertical };
+            ItemsVSB = new ScrollBar { Orientation = Orientation.Vertical, LargeChange = 10, SmallChange = 3, RenderTransformOrigin = new Point(0.5, 0.5) };
             Grid.SetRow(ItemsVSB, 1);
             Grid.SetColumn(ItemsVSB, 1);
             ItemsVSB.Scroll += ItemsVSB_Scroll;
             ControlGrid.Children.Add(ItemsVSB);
 
-            ItemsHSB = new ScrollBar { Orientation = Orientation.Horizontal };
+            ItemsHSB = new ScrollBar { Orientation = Orientation.Horizontal, LargeChange = 10, SmallChange = 3, RenderTransformOrigin = new Point(0.5, 0.5) };
             Grid.SetRow(ItemsHSB, 2);
             ItemsHSB.Scroll += ItemsHSB_Scroll;
             ControlGrid.Children.Add(ItemsHSB);
 
             //голова
             ControlGrid.Children.Add(HeaderContainer);
+
+            RefreshOrientation();
         }
 
         protected override void OnMouseDown(MouseButtonEventArgs e)
         {
             this.Focus();
+            e.Handled = true;
         }
 
         internal void ItemsHSB_SetValue(double newValue)
         {
             ItemsHSB.Value = newValue;
-            RefreshHScroll();
+            ItemsHSB_Scroll(null, null);
         }
 
         private void ItemsHSB_Scroll(object sender, ScrollEventArgs e)
         {
-            RefreshHScroll();
+            if (Orientation == Orientation.Vertical)
+                RefreshHScroll();
+            else
+                Refresh();
         }
 
         private void ItemsVSB_Scroll(object sender, ScrollEventArgs e)
         {
-            Refresh();
+            if (Orientation == Orientation.Vertical)
+                Refresh();
+            else
+                RefreshHScroll();
         }
 
         private void ItemsBorder_MouseWheel(object sender, MouseWheelEventArgs e)
         {
             e.Handled = true;
-            double newVal = ItemsVSB.Value + (0 - e.Delta) / 120 * (ScrollViewCount * 0.3);
+            ScrollBar sb = Orientation == Orientation.Vertical ? ItemsVSB : ItemsHSB;
+            double newVal = sb.Value + (_reverse ? e.Delta : 0 - e.Delta) / 120 * (ScrollViewCount * 0.3);
             if (newVal < 0) newVal = 0;
-            if (newVal > ItemsVSB.Maximum) newVal = ItemsVSB.Maximum;
-            ItemsVSB.Value = newVal;
+            if (newVal > sb.Maximum) newVal = sb.Maximum;
+            sb.Value = newVal;
             Refresh();
         }
 
@@ -232,29 +270,30 @@ namespace ItemsViewer
 
         private void RefreshHScroll()
         {
-            ItemsPanel.Margin = new Thickness(0 - Math.Round(ItemsHSB.Value), PanelOffset, 0, 0);
-            HeaderContainer.Margin = new Thickness(0 - Math.Round(ItemsHSB.Value), 0, 0, 0);
+            ScrollBar sb = Orientation == Orientation.Vertical ? ItemsHSB : ItemsVSB;
+            ItemsPanel.Margin = Orientation == Orientation.Vertical ? new Thickness(0 - Math.Round(sb.Value), PanelOffset, 0, 0) : new Thickness(PanelOffset, 0 - Math.Round(sb.Value), 0, 0);
+            HeaderContainer.Margin = new Thickness(ItemsPanel.Margin.Left, 0, 0, 0);
 
             if (ItemsPanel.Children.Count == 0) return;
-            double width = ItemsPanel.ActualWidth;
-            double pwidth = ItemsBorder.ActualWidth;
-            double vwidth = Math.Abs(ItemsPanel.Margin.Left) + pwidth;
+            double width = Orientation == Orientation.Vertical ? ItemsPanel.ActualWidth : ItemsPanel.ActualHeight;
+            double pwidth = Orientation == Orientation.Vertical ? ItemsBorder.ActualWidth : ItemsBorder.ActualHeight;
+            double vwidth = Math.Abs(Orientation == Orientation.Vertical ? ItemsPanel.Margin.Left : ItemsPanel.Margin.Top) + pwidth;
             if (width > vwidth) vwidth = width;
             double unvwidth = vwidth - pwidth;
-            if (unvwidth > 0 && ItemsHSB.Track != null)
+            if (unvwidth > 0 && sb.Track != null)
             {
-                double ThumbH = pwidth / vwidth * ItemsHSB.Track.ActualWidth;
+                double ThumbH = pwidth / vwidth * sb.Track.ActualWidth;
                 if (ThumbH < 0) ThumbH = 0;
-                ItemsHSB.Maximum = unvwidth;
-                ItemsHSB.ViewportSize = ThumbH * (ItemsHSB.Maximum - ItemsHSB.Minimum) / (ItemsHSB.Track.ActualWidth - ThumbH);
+                sb.Maximum = unvwidth;
+                sb.ViewportSize = ThumbH * (sb.Maximum - sb.Minimum) / (sb.Track.ActualWidth - ThumbH);
             }
             else
             {
-                ItemsHSB.ViewportSize = width;
-                ItemsHSB.Maximum = 0;
+                sb.ViewportSize = width;
+                sb.Maximum = 0;
             }
 
-            HorizontalScroll?.Invoke(this, new ScrollEventArgs(ScrollEventType.ThumbTrack, ItemsHSB.Value));
+            (Orientation == Orientation.Vertical ? HorizontalScroll : VerticalScroll)?.Invoke(this, new ScrollEventArgs(ScrollEventType.ThumbTrack, sb.Value));
         }
 
         internal void Refresh()
@@ -270,7 +309,12 @@ namespace ItemsViewer
 
         private void RefreshTimer_Elapsed(object sender, ElapsedEventArgs e)
         {
-            try { Dispatcher.Invoke(new Action(() => RefreshMethod(0))); } catch (Exception) { }
+            RefreshInvoke(0);
+        }
+
+        private void RefreshInvoke(int typeLoad)
+        {
+            try { Dispatcher.Invoke(new Action(() => RefreshMethod(typeLoad))); } catch (Exception) { }
         }
 
         private void RefreshMethod(int typeLoad)
@@ -279,16 +323,17 @@ namespace ItemsViewer
             //typeLoad == 0 по значению скрулла
             //typeLoad == 1 от верхнего элемента
             //typeLoad == 2 от нижнего элемента
+            ScrollBar sb = Orientation == Orientation.Vertical ? ItemsVSB : ItemsHSB;
             lock (RefreshLock)
             {
                 if (ItemsCollection == null)
                 {
-                    ItemsPanel.Children.Clear();
+                    ItemsPanel.Children.Clear(); 
                     return;
                 }
                 if (typeLoad == 0)
                 {
-                    double rv = ItemsVSB.Value - ItemsCollection.CheckIndex(TopItemIndex);
+                    double rv = sb.Value - ItemsCollection.CheckIndex(TopItemIndex);
                     if (rv > 0)
                     {
                         int irv = (int)Math.Abs(rv);
@@ -313,7 +358,7 @@ namespace ItemsViewer
                 //Добавление элементов
                 ViewCount = 0;
                 double height = 0;
-                double maxHeight = ItemsBorder.ActualHeight;
+                double maxHeight = Orientation == Orientation.Vertical ? ItemsBorder.ActualHeight : ItemsBorder.ActualWidth;
                 int CollectionCount = ItemsCollection.Count;
                 int index = TopItemIndex = ItemsCollection.CheckIndex(TopItemIndex);
                 int findex = TopItemIndex - 1;
@@ -324,14 +369,15 @@ namespace ItemsViewer
                 {
                     FrameworkElement child = GetChild(ViewCount, index);
                     UpdateLayoutItemsPanel();
-                    height += child.ActualHeight;
+                    double CHeight = Orientation == Orientation.Vertical ? child.ActualHeight : child.ActualWidth;
+                    height += CHeight;
                     ViewCount++;
                     index++;
                     if (ViewCount == 1)
                     {
-                        sizeTopChild = child.ActualHeight;
-                        sizeViewTopChild = (child.ActualHeight - child.ActualHeight * ScrollOffset) / child.ActualHeight;
-                        PanelOffset = 0 - child.ActualHeight * ScrollOffset;
+                        sizeTopChild = CHeight;
+                        sizeViewTopChild = (CHeight - CHeight * ScrollOffset) / CHeight;
+                        PanelOffset = 0 - CHeight * ScrollOffset;
                         height += PanelOffset;
                         if (typeLoad == 2)
                             break;
@@ -348,15 +394,16 @@ namespace ItemsViewer
                         {
                             FrameworkElement child = GetChild(-1, findex);
                             UpdateLayoutItemsPanel();
-                            height += child.ActualHeight;
+                            double CHeight = Orientation == Orientation.Vertical ? child.ActualHeight : child.ActualWidth;
+                            height += CHeight;
                             TopItemIndex = findex;
                             ViewCount++;
                             findex--;
                             if (height > maxHeight)
                             {
-                                ScrollOffset = (height - maxHeight) / child.ActualHeight;
+                                ScrollOffset = (height - maxHeight) / CHeight;
                                 sizeViewTopChild = 1 - ScrollOffset;
-                                PanelOffset = 0 - child.ActualHeight * ScrollOffset;
+                                PanelOffset = 0 - CHeight * ScrollOffset;
                                 height += PanelOffset;
                                 break;
                             }
@@ -374,7 +421,6 @@ namespace ItemsViewer
                         {
                             height -= PanelOffset;
                             ScrollOffset = (height - maxHeight) / sizeTopChild;
-                            System.Diagnostics.Debug.WriteLine(ScrollOffset);
                             sizeViewTopChild = 1 - ScrollOffset;
                             PanelOffset = 0 - sizeTopChild * ScrollOffset;
                             height += PanelOffset;
@@ -389,31 +435,32 @@ namespace ItemsViewer
                     ScrollViewCount--;
                 if (height > maxHeight)
                     ScrollViewCount--;
-                if (GetLastChild() is FrameworkElement lastChild)
-                    sizeViewLastChild = height > maxHeight ? (lastChild.ActualHeight - height + maxHeight) / lastChild.ActualHeight : 0;
+                if (GetLastChild() is FrameworkElement lastChild && (Orientation == Orientation.Vertical ? lastChild.ActualHeight : lastChild.ActualWidth) is double LHeight)
+                    sizeViewLastChild = height > maxHeight ? (LHeight - height + maxHeight) / LHeight : 0;
                 ScrollViewCount += sizeViewLastChild + sizeViewTopChild;
                 if (ScrollViewCount < 0)
                     ScrollViewCount = 0;
-                ItemsVSB.Maximum = CollectionCount - ScrollViewCount;
-                ItemsVSB.Value = TopItemIndex + ScrollOffset;
-                if (ItemsVSB.Track != null && ItemsVSB.Track.ActualHeight > 0)
+                sb.Maximum = CollectionCount - ScrollViewCount;
+                sb.Value = TopItemIndex + ScrollOffset;
+                if (sb.Track != null && sb.Track.ActualHeight > 0)
                 {
-                    double ThumbH = ScrollViewCount / (double)CollectionCount * ItemsVSB.Track.ActualHeight;
+                    double ThumbH = ScrollViewCount / (double)CollectionCount * sb.Track.ActualHeight;
                     if (Double.IsNaN(ThumbH) || Double.IsInfinity(ThumbH)) ThumbH = 0;
-                    if (ItemsVSB.Track.ActualHeight - ThumbH == 0)
-                        ItemsVSB.ViewportSize = CollectionCount;
+                    if (sb.Track.ActualHeight - ThumbH == 0)
+                        sb.ViewportSize = CollectionCount;
                     else
-                        ItemsVSB.ViewportSize = ThumbH * (ItemsVSB.Maximum - ItemsVSB.Minimum) / (ItemsVSB.Track.ActualHeight - ThumbH);
+                        sb.ViewportSize = ThumbH * (sb.Maximum - sb.Minimum) / (sb.Track.ActualHeight - ThumbH);
                 }
 
                 //Смещение панели
-                ItemsPanel.Margin = new Thickness(0, PanelOffset, 0, 0);
+                PanelOffset = _reverse ? -(height - maxHeight) : PanelOffset;
+                ItemsPanel.Margin = Orientation == Orientation.Vertical ? new Thickness(0, PanelOffset, 0, 0) : new Thickness(PanelOffset, 0, 0, 0);
 
                 //Обновление горизонтального скрулла
                 RefreshHScroll();
 
                 ViewRefreshed?.Invoke(this, new EventArgs());
-                VerticalScroll?.Invoke(this, new ScrollEventArgs(ScrollEventType.ThumbTrack, ItemsVSB.Value));
+                (Orientation == Orientation.Vertical ? VerticalScroll : HorizontalScroll)?.Invoke(this, new ScrollEventArgs(ScrollEventType.ThumbTrack, sb.Value));
             }
         }
 
@@ -421,34 +468,57 @@ namespace ItemsViewer
         {
             //Создание элемента
             FrameworkElement itemControl = null;
-            if (indexChild == -1)
+            if (indexChild < 0)
             {
-                if (ItemsPanel.Children.Count > 0 && ItemsPanel.Children[ItemsPanel.Children.Count - 1].Visibility == Visibility.Collapsed)
+                if (!_reverse)
                 {
-                    itemControl = ItemsPanel.Children[ItemsPanel.Children.Count - 1] as FrameworkElement;
-                    itemControl.Visibility = Visibility.Visible;
-                    ItemsPanel.Children.RemoveAt(ItemsPanel.Children.Count - 1);
+                    if (ItemsPanel.Children.Count > 0 && ItemsPanel.Children[ItemsPanel.Children.Count - 1].Visibility == Visibility.Collapsed)
+                    {
+                        itemControl = ItemsPanel.Children[ItemsPanel.Children.Count - 1] as FrameworkElement;
+                        itemControl.Visibility = Visibility.Visible;
+                        ItemsPanel.Children.RemoveAt(ItemsPanel.Children.Count - 1);
+                        ItemsPanel.Children.Insert(0, itemControl);
+                    }
+                    else 
+                    {
+                        itemControl = CreateChild();
+                        ItemsPanel.Children.Insert(0, itemControl);
+                    }
                 }
                 else
-                    itemControl = CreateChild();
-                ItemsPanel.Children.Insert(0, itemControl);
+                {
+                    if (ItemsPanel.Children.Count > 0 && ItemsPanel.Children[0].Visibility == Visibility.Collapsed)
+                    {
+                        itemControl = ItemsPanel.Children[0] as FrameworkElement;
+                        itemControl.Visibility = Visibility.Visible;
+                        ItemsPanel.Children.RemoveAt(0);
+                        ItemsPanel.Children.Add(itemControl);
+                    }
+                    else
+                    {
+                        itemControl = CreateChild();
+                        ItemsPanel.Children.Add(itemControl);
+                    }
+                }
             }
             else if (indexChild >= 0 && indexChild < ItemsPanel.Children.Count)
             {
-                ItemsPanel.Children[indexChild].Visibility = Visibility.Visible;
+                indexChild = _reverse ? ItemsPanel.Children.Count - 1 - indexChild : indexChild;
                 itemControl = ItemsPanel.Children[indexChild] as FrameworkElement;
+                itemControl.Visibility = Visibility.Visible;
             }
             else
             {
                 itemControl = CreateChild();
-                ItemsPanel.Children.Add(itemControl);
+                if (_reverse)
+                    ItemsPanel.Children.Insert(0, itemControl);
+                else
+                    ItemsPanel.Children.Add(itemControl);
             }
             itemControl.UpdateLayout();
 
             //Задание контекста данных для представления контента
-            if (TypeManager.GetChildOfType<ContentPresenter>(itemControl) is FrameworkElement presenther && 
-                ItemsCollection.GetItem(indexSource) is object item && 
-                presenther.DataContext != item)
+            if (itemControl is FrameworkElement presenther && ItemsCollection.GetItem(indexSource) is object item && presenther.DataContext != item)
             {
                 if (presenther.DataContext is INotifyPropertyChanged oldChanged)
                     oldChanged.PropertyChanged -= Item_PropertyChanged;
@@ -457,26 +527,13 @@ namespace ItemsViewer
                 presenther.DataContext = item;
             }
 
-            //Задание контекста данных для контейнера
-            ViewItem viewItem = ItemsCollection.GetViewItem(indexSource);
-            if (itemControl.DataContext != viewItem)
-            {
-                if (viewItem != null && itemControl is DefaultItem defaultItem)
-                    defaultItem.InitSelctable();
-                if (itemControl.DataContext is INotifyPropertyChanged oldViewChanged)
-                    oldViewChanged.PropertyChanged -= Item_PropertyChanged;
-                if (viewItem is INotifyPropertyChanged viewChanged)
-                    viewChanged.PropertyChanged += Item_PropertyChanged;
-                itemControl.DataContext = viewItem;
-            }
-
             return itemControl;
         }
 
         private FrameworkElement CreateChild()
         {
             FrameworkElement child = null;
-            if (itemTemplate != null)
+            if (_itemTemplate != null)
                 child = ItemTemplate.LoadContent() as FrameworkElement;
             if (child == null)
                 child = new DefaultItem();
@@ -485,11 +542,21 @@ namespace ItemsViewer
             return child;
         }
 
-        private FrameworkElement GetLastChild()
+        private UIElement GetLastChild() => _reverse ? First(ItemsPanel.Children, x => x.Visibility == Visibility.Visible) : Last(ItemsPanel.Children, x => x.Visibility == Visibility.Visible);
+
+        private UIElement Last(UIElementCollection c, Func<UIElement, bool> action)
         {
-            for (int i = ItemsPanel.Children.Count - 1; i >= 0; i--)
-                if (ItemsPanel.Children[i].Visibility == Visibility.Visible)
-                    return ItemsPanel.Children[i] as FrameworkElement;
+            for (int i = c.Count - 1; i >= 0; i--)
+                if (action(c[i]))
+                    return c[i];
+            return null;
+        }
+
+        private UIElement First(UIElementCollection c, Func<UIElement, bool> action)
+        {
+            for (int i = 0; i < c.Count; i++)
+                if (action(c[i]))
+                    return c[i];
             return null;
         }
 
@@ -503,7 +570,7 @@ namespace ItemsViewer
                     if (itemControl.DataContext is INotifyPropertyChanged viewChanged)
                         viewChanged.PropertyChanged -= Item_PropertyChanged;
                     itemControl.DataContext = null;
-                    if (TypeManager.GetChildOfType<ContentPresenter>(itemControl) is FrameworkElement presenther)
+                    if (itemControl is FrameworkElement presenther)
                     {
                         if (presenther.DataContext is INotifyPropertyChanged presentherChanged)
                             presentherChanged.PropertyChanged -= Item_PropertyChanged;

@@ -9,6 +9,7 @@ using System.Runtime.CompilerServices;
 using DataTable;
 using DataTable.Header;
 using System.Collections.Specialized;
+using System.Text.RegularExpressions;
 using System.Collections;
 
 namespace ItemsViewer.Collection
@@ -32,24 +33,15 @@ namespace ItemsViewer.Collection
             Columns = new ColumnGetter(this);
         }
 
-        public bool IsVisibleRow(CellInfo[] cells)
+        public bool IsVisibleRow(CellInfo[] cells, byte level)
         {
-            List<bool> checkList = new List<bool>();
+            if (Filters.Where(x => x.Column == -1).Any() && Filters.FirstOrDefault(x => x.Column == -1 && x.Level == level) == null)
+                return false;
             for (int i = 0; i < cells.Length; i++)
-            {
-                bool checkColumn = true;
-                foreach (FilterItem item in Filters.Where(x => x.IsChecked && x.Column == i))
-                {
-                    checkColumn = false;
-                    if (Contains(cells[item.Column].Value, item.Value))
-                    {
-                        checkColumn = true;
-                        break;
-                    }
-                }
-                checkList.Add(checkColumn);
-            }
-            return !checkList.Contains(false);
+                foreach (FilterItem x in Filters.Where(x => x.IsChecked && x.Column == i))
+                    if (!( x.IsReg ? Regex.IsMatch(cells[x.Column].Value ?? "", x.Value ?? "") : Contains(cells[x.Column].Value, x.Value) ))
+                        return false;
+            return true;
         }
 
         private bool Contains(string source, string value)

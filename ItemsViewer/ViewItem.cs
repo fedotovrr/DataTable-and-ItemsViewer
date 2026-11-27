@@ -1,5 +1,8 @@
 ﻿using System;
+using System.Collections;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Xml.Serialization;
 
@@ -42,11 +45,73 @@ namespace ItemsViewer
         [XmlIgnore]
         public object Source { get => source == null ? this : source; internal set => source = value; }
 
-        public void NotifyPropertyChanged([CallerMemberName] string propertyName = "")
+
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void NotifyPropertyChanged(params string[] properties)
+        {
+            for (int i = 0; i < properties.Length; i++)
+            {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(properties[i]));
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public virtual void NotifyPropertyChanged([CallerMemberName] string propertyName = "")
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
 
-        //PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(MethodBase.GetCurrentMethod()?.Name?.Substring(4)));
+        public bool ValueFloatingSetter(ref double obj, double value, [CallerMemberName] string property = "", double tolerance = Double.Epsilon)
+        {
+            if (Math.Abs(obj - value) > tolerance)
+            {
+                obj = value;
+                NotifyPropertyChanged(property);
+                return true;
+            }
+            return false;
+        }
+
+        public bool ValueFloatingSetter(ref float obj, float value, [CallerMemberName] string property = "", float tolerance = float.Epsilon)
+        {
+            if (Math.Abs(obj - value) > tolerance)
+            {
+                obj = value;
+                NotifyPropertyChanged(property);
+                return true;
+            }
+            return false;
+        }
+
+        public bool ValueSetter<T>(ref T obj, T value, [CallerMemberName] string property = "")
+        {
+            if (!EqualityComparer<T>.Default.Equals(obj, value))
+            {
+                obj = value;
+                NotifyPropertyChanged(property);
+                return true;
+            }
+            return false;
+        }
+
+        public bool ValueSetter<T>(ref T obj, T value, [CallerMemberName] string property = "", params string[] dependencies)
+        {
+            if (!EqualityComparer<T>.Default.Equals(obj, value))
+            {
+                obj = value;
+                NotifyPropertyChanged(property);
+                if (dependencies != null)
+                {
+                    for (int i = 0; i < dependencies.Length; i++)
+                    {
+                        NotifyPropertyChanged(dependencies[i]);
+                    }
+                }
+
+                return true;
+            }
+            return false;
+        }
     }
 }

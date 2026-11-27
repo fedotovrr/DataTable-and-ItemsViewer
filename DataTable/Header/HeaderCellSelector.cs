@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Linq;
+using System;
 
 namespace DataTable.Header
 {
@@ -35,40 +36,20 @@ namespace DataTable.Header
             container.Height = 26;
         }
 
-        public void SetText(params string[] args)
-        {
-            if (args != null)
-                for (int i = 0; i < args.Length; i++)
-                    this[i].Text = args[i];
-        }
+        internal void SetHeader(params HeaderInfo[] args) => args?.Aggregate(0, (i, x) => { this[i].Text = x.Header; this[i].Width = x.Width; return i + 1; });
 
-        public void SetWidth(params double[] args)
-        {
-            if (args != null)
-                for (int i = 0; i < args.Length && i < Count; i++)
-                    this[i].Width = args[i];
-        }
+        internal void SetHeader(Dictionary<string, double> args) => args?.Aggregate(0, (i, x) => { this[i].Text = x.Key; this[i].Width = x.Value; return i + 1; });
 
-        public void SetWidth(params int[] args)
-        {
-            if (args != null)
-                for (int i = 0; i < args.Length && i < Count; i++)
-                    this[i].Width = args[i];
-        }
+        internal void SetText(params string[] args) => args?.Aggregate(0, (i, x) => { this[i].Text = x; return i + 1; });
 
-        public double[] GetDoubleWidth()
-        {
-            return cells == null ? new double[0] : cells.Select(x => x.Width).ToArray();
-        }
+        internal void SetWidth(params double[] args) => args?.Aggregate(0, (i, x) => { this[i].Width = x; return i + 1; });
 
-        public int[] GetInegerWidth()
-        {
-            return cells == null ? new int[0] : cells.Select(x => (int)x.Width).ToArray();
-        }
+        internal void SetWidth(params int[] args) => args?.Aggregate(0, (i, x) => { this[i].Width = x; return i + 1; });
 
-        public string[] GetHeaderText()
-        {
-            return cells == null ? new string[0] : cells.Select(x => x.Text).ToArray();
-        }
+        public double[] GetDoubleWidth() => cells == null ? new double[0] : cells.Select(x => x.Width).ToArray();
+
+        public int[] GetIntegerWidth() => cells == null ? new int[0] : cells.Select(x => (int)x.Width).ToArray();
+
+        public string[] GetHeaderText() => cells == null ? new string[0] : cells.Select(x => x.Text).ToArray();
     }
 }

@@ -19,6 +19,9 @@ namespace DataTable
 
         public Color Background { get; set; } = Colors.Transparent;
 
+        public string ToolTip { get; set; }
+
+
         internal static int GetFocusColumn(CellInfo[] cells, int targetColumn)
         {
             if (cells == null || cells.Length == 0) return 0;

@@ -13,23 +13,23 @@ using ItemsViewer.Collection;
 
 namespace DataTable.Header
 {
-    internal class FilterBrushConverter : IValueConverter
+    internal class FilterBrushConverter : IMultiValueConverter
     {
-        private Table Source;
         private int Column;
 
-        public FilterBrushConverter(Table source, int column)
+        public FilterBrushConverter(int column)
         {
-            Source = source;
             Column = column;
         }
 
-        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
         {
-            return value is FilterManager.ColumnGetter getter && getter.Contains(Column) ? Source.IconColor : Source.EnabledIconColor;
+            if (values != null && values.Length == 3 && values[0] is Brush def && values[1] is Brush enabled && values[2] is FilterManager.ColumnGetter getter)
+                return getter.Contains(Column) ? def : enabled;
+            return Brushes.Transparent;
         }
 
-        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
         {
             throw new NotImplementedException();
         }

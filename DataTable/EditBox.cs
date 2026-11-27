@@ -14,6 +14,9 @@ namespace DataTable
     {
         public TextBox eTextBox;
         public EventHandler MyLostFocus;
+        private ResourceDictionary _resources;
+
+        private ResourceDictionary resources => _resources ?? (_resources = new ResourceDictionary() { Source = new Uri("/DataTable-and-ItemsViewer;component/Style.xaml", UriKind.Relative) });
 
         public event SelectionChangedEventHandler SelectionChanged;
 
@@ -22,32 +25,36 @@ namespace DataTable
         public string OldText;
 
         public EditBox(CellInfo info, string[] values)
-        {
+        {         
             if (values == null || values.Length == 0)
             {
-                eTextBox = new TextBox() { Style = Application.Current.TryFindResource(typeof(TextBox)) as Style};
+                eTextBox = new TextBox();
+                eTextBox.Style = Application.Current?.TryFindResource(typeof(TextBox)) as Style ?? resources[typeof(TextBox)] as Style;
                 eTextBox.ApplyTemplate();
                 Child = eTextBox;
             }
             else
             {
-                ComboBox box = new ComboBox() { Style = Application.Current.TryFindResource(typeof(ComboBox)) as Style, IsEditable = true, FocusVisualStyle = null, BorderThickness = new Thickness(0), Margin = new Thickness(0), Padding = new Thickness(0) };
+                ComboBox box = new ComboBox() { IsEditable = true, FocusVisualStyle = null, BorderThickness = new Thickness(0), Margin = new Thickness(0), Padding = new Thickness(0) };
+                box.Style = Application.Current?.TryFindResource(typeof(ComboBox)) as Style ?? resources[typeof(ComboBox)] as Style;
                 box.ApplyTemplate();
                 eTextBox = box.Template.FindName("PART_EditableTextBox", box) as TextBox;
-                eTextBox.ApplyTemplate();
+                eTextBox?.ApplyTemplate();
                 box.LostFocus += _LostFocus;
                 box.SelectionChanged += Box_SelectionChanged;
                 for (int i = 0; i < values.Length; i++)
                     box.Items.Add(values[i]);
                 Child = box;
             }
-            ScrollViewer viewer = eTextBox.Template.FindName("PART_ContentHost", eTextBox) as ScrollViewer;
-            viewer.VerticalAlignment = VerticalAlignment.Top;
-            viewer.Padding = new Thickness(0);
-            viewer.Margin = new Thickness(0);
+            if (eTextBox.Template.FindName("PART_ContentHost", eTextBox) is ScrollViewer viewer)
+            {
+                viewer.VerticalAlignment = VerticalAlignment.Top;
+                viewer.Padding = new Thickness(0);
+                viewer.Margin = new Thickness(0);
+            }
             eTextBox.FocusVisualStyle = null;
             eTextBox.BorderThickness = new Thickness(0);
-            eTextBox.Margin = new Thickness(1,0,0,1);
+            eTextBox.Margin = new Thickness(1, 0, 0, 1);
             eTextBox.Padding = new Thickness(0);
             eTextBox.IsReadOnly = info.ReadOnly;
             eTextBox.Text = OldText = info.Value;
@@ -69,8 +76,9 @@ namespace DataTable
         {
             if (Keyboard.Modifiers == ModifierKeys.Control && Keyboard.IsKeyDown(Key.Enter))
             {
-                eTextBox.Text += "\r\n";
-                eTextBox.SelectionStart = eTextBox.Text.Length;
+                int si = eTextBox.CaretIndex;
+                eTextBox.Text = eTextBox.Text.Substring(0, si) + "\r\n" + eTextBox.Text.Substring(si, eTextBox.Text.Length - si);
+                eTextBox.CaretIndex = si + 1;
                 e.Handled = true;
             }
         }

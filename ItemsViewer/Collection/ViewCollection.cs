@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Collections.ObjectModel;
 using DataTable;
+using System.Threading;
 
 namespace ItemsViewer.Collection
 {
@@ -13,7 +14,7 @@ namespace ItemsViewer.Collection
         private List<ViewItem> InfoCollection;
         internal CollectionContainer SourceContainer;
         private bool IsSelectable;
-        private object LockChange = new object();
+        private SemaphoreSlim LockChange = new SemaphoreSlim(1, 1);
 
         public event NotifyCollectionChangedEventHandler CollectionChanged;
 
@@ -23,7 +24,9 @@ namespace ItemsViewer.Collection
 
         public Type SourceItemType => TypeManager.GetElementType(Source.GetType());
 
-        public bool SourceItemsIsViewItem => SourceItemType is Type t && (t.BaseType == typeof(ViewItem) || t.BaseType == typeof(ViewItemCollection) || t.IsSubclassOf(typeof(ViewItem)) || t.IsSubclassOf(typeof(ViewItemCollection)));
+        public Type GetLevelType(int level) => TypeManager.GetElementType(SourceItemType, level);
+
+        public bool SourceItemsIsViewItem => SourceItemType is Type t && (t.BaseType == typeof(ViewItem) || t.IsSubclassOf(typeof(ViewItem)));
 
         public bool SourceItemsIsIChildCollection => SourceItemType?.GetInterface(typeof(IChildCollection).FullName) != null;
 
@@ -33,14 +36,13 @@ namespace ItemsViewer.Collection
 
         public ViewCollection(object collection)
         {
-            lock (LockChange)
-            {
-                SourceContainer = new CollectionContainer(collection);
-                Sort = new SortProperties(this);
-                Filter = new FilterManager(this);
-                AddEventBySource();
-                RefreshInfoCollection();
-            }
+            LockChange.Wait();
+            SourceContainer = new CollectionContainer(collection);
+            Sort = new SortProperties(this);
+            Filter = new FilterManager(this);
+            AddEventBySource();
+            LockChange.Release();
+            RefreshInfoCollection();
         }
 
 
@@ -66,65 +68,60 @@ namespace ItemsViewer.Collection
 
         public int CheckIndex(int index)
         {
-            int r = 0;
-            lock (LockChange)
-            {
-                int count = this.Count;
-                r = index < 0 ? 0 : index < count ? index : count - 1;
-            }
+            LockChange.Wait();
+            int count = this.Count;
+            int r = index < 0 ? 0 : index < count ? index : count - 1;
+            LockChange.Release();
             return r;
         }
 
         public object GetItem(int index)
         {
-            object r = null;
-            lock (LockChange)
-                r = InfoCollection == null ? SourceContainer[index] : InfoCollection[index]?.Source;
+            LockChange.Wait();
+            object r = InfoCollection == null ? SourceContainer[index] : InfoCollection[index]?.Source;
+            LockChange.Release();
             return r;
         }
 
         public ViewItem GetViewItem(int index)
         {
-            ViewItem r = null;
-            lock (LockChange)
-                r = InfoCollection == null ? SourceContainer[index] as ViewItem : InfoCollection[index];
+            LockChange.Wait();
+            ViewItem r = InfoCollection == null ? 
+                    (index >= 0 && index < SourceContainer.Count ? SourceContainer[index] as ViewItem : null) : 
+                    (index >= 0 && index < InfoCollection.Count ?  InfoCollection[index] : null);
+            LockChange.Release();
             return r;
         }
 
         public ViewItem GetViewItemOrDefault(int index)
         {
-            ViewItem r = null;
-            lock (LockChange)
-                r = index >= 0 && index < Count ? GetViewItem(index) : null;
-            return r;
+            return GetViewItem(index);
         }
 
         public List<UndoRedoManager.RemoveCommand> Remove(List<object> items, bool isUndoRedo)
         {
             if (items == null || items.Count == 0) return null;
             List<UndoRedoManager.RemoveCommand> commands = null;
-            lock (LockChange)
-            {
-                RemoveEventByItems();
-                RemoveEventBySource();
-                commands = SourceContainer.Remove(items, isUndoRedo);
-                AddEventBySource();
-                CollectionChanged_CollectionChanged(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Remove, items));
-            }
+            LockChange.Wait();
+            RemoveEventByItems();
+            RemoveEventBySource();
+            commands = SourceContainer.Remove(items, isUndoRedo);
+            AddEventBySource();
+            LockChange.Release();
+            CollectionChanged_CollectionChanged(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Remove, items));
             return commands;
         }
 
         public void Insert(int index, List<object> items)
         {
             if (items == null || items.Count == 0) return;
-            lock (LockChange)
-            {
-                RemoveEventByItems();
-                RemoveEventBySource();
-                SourceContainer.Insert(index, items);
-                AddEventBySource();
-                CollectionChanged_CollectionChanged(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, items));
-            }
+            LockChange.Wait();
+            RemoveEventByItems();
+            RemoveEventBySource();
+            SourceContainer.Insert(index, items);
+            AddEventBySource();
+            LockChange.Release();
+            CollectionChanged_CollectionChanged(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, items));
         }
 
         public void CollectionChanged_CollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
@@ -135,7 +132,7 @@ namespace ItemsViewer.Collection
 
         public void RefreshInfoCollection()
         {
-            lock (LockChange)
+            LockChange.Wait();
             {
                 RemoveEventByItems();
                 InfoCollection = null;
@@ -155,8 +152,8 @@ namespace ItemsViewer.Collection
                             if (SourceContainer[i] is object obj && obj is ITableRow row && row.GetRowInfo() is CellInfo[] cells)
                                 items[i] = new Tuple<object, CellInfo[]>(obj, cells);
                         //фильтрация коллекции первого уровня
-                        if (Filter.Any)
-                            items = items.Where(x => Filter.IsVisibleRow(x.Item2)).ToArray();
+                        //if (Filter.Any)
+                        //    items = items.Where(x => Filter.IsVisibleRow(x.Item2, 1)).ToArray();
                         //сортировка коллекции первого уровня
                         if (Sort.SortType != SortProperties.SortTypes.None && Sort.Column >= 0)
                             Array.Sort(items, 0, items.Length, Sort.GetComparer());
@@ -168,6 +165,7 @@ namespace ItemsViewer.Collection
                     CreateSelectable();
                 GC.Collect();
             }
+            LockChange.Release();
         }
 
         public void CreateSelectable()
@@ -179,7 +177,11 @@ namespace ItemsViewer.Collection
             {
                 int count = SourceContainer.Count;
                 for (int i = 0; i < count; i++)
+                {
                     ((ViewItem)SourceContainer[i]).Index = i;
+                    ((ViewItem)SourceContainer[i]).Focused = false;
+                    ((ViewItem)SourceContainer[i]).Selected = false;
+                }
             }
             else
             {
@@ -196,9 +198,12 @@ namespace ItemsViewer.Collection
             if (item == null) return;
             if (isAdd)
             {
-                ViewItem viewItem = item is ViewItem ? item as ViewItem : new ViewItem() { Source = item };
-                viewItem.Index = InfoCollection.Count;
-                InfoCollection.Add(viewItem);
+                if (!Filter.Any || (item is ITableRow row && row.GetRowInfo() is CellInfo[] cells && Filter.IsVisibleRow(cells, level)))
+                {
+                    ViewItem viewItem = item is ViewItem ? item as ViewItem : new ViewItem() { Source = item };
+                    viewItem.Index = InfoCollection.Count;
+                    InfoCollection.Add(viewItem);
+                }
             }
             if (item is IChildCollection collection)
             {
@@ -207,7 +212,7 @@ namespace ItemsViewer.Collection
                 //if (collection.Dropped)
                 {
                     level++;
-                    if (isAdd && collection is INotifyCollectionChanged collectionChanged)
+                    if (!Filter.Any && isAdd && collection is INotifyCollectionChanged collectionChanged)
                         collectionChanged.CollectionChanged += CollectionChanged_CollectionChanged;
                     //сборка коллекций последующих уровней
                     if (Sort.SortType == SortProperties.SortTypes.None && !Filter.Any)
@@ -220,8 +225,8 @@ namespace ItemsViewer.Collection
                             if (collection[i] is object obj && obj is ITableRow row && row.GetRowInfo() is CellInfo[] cells)
                                 items[i] = new Tuple<object, CellInfo[]>(obj, cells);
                         //фильтрация коллекций последующих уровней
-                        if (Filter.Any)
-                            items = items.Where(x => Filter.IsVisibleRow(x.Item2)).ToArray();
+                        //if (Filter.Any)
+                        //    items = items.Where(x => Filter.IsVisibleRow(x.Item2, level)).ToArray();
                         //сортировка коллекций последующих уровней
                         if (Sort.SortType != SortProperties.SortTypes.None && Sort.Column >= 0)
                             Array.Sort(items, 0, items.Length, Sort.GetComparer());

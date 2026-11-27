@@ -2,9 +2,11 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using DataTable;
 using ItemsViewer.Collection;
 
 namespace ItemsViewer
@@ -79,10 +81,14 @@ namespace ItemsViewer
                     oldValue.Selected = false;
             }
             newIndex = InfoCollection.CheckIndex(newIndex);
-            if (newIndex < 0) return;
-            ViewItem newValue = FocusItem = InfoCollection.GetViewItem(newIndex);
-            if (newValue == null)
+            if (newIndex < 0)
+            {
+                FocusIndex = 0;
+                FocusItem = null;
                 return;
+            }
+            ViewItem newValue = InfoCollection.GetViewItem(newIndex);
+            if (newValue == null) return;
             
             FocusIndex = newValue.Index;
             newValue.Focused = true;
@@ -106,6 +112,7 @@ namespace ItemsViewer
                     SelectRange(shiftItem.Index, newValue.Index);
             }
             ScrollIntoView(newValue);
+            FocusItem = newValue;
         }
 
         internal override void Item_PropertyChanged(object sender, PropertyChangedEventArgs e)
@@ -135,6 +142,8 @@ namespace ItemsViewer
                 RefreshFocus(item.Index, typeSelect);
         }
 
+        public void SetKeyDown(KeyEventArgs e) => OnKeyDown(e);
+
         protected override void OnKeyDown(KeyEventArgs e)
         {
             bool handled = true;
@@ -155,16 +164,28 @@ namespace ItemsViewer
                         handled = false;
                     break;
                 case Key.Up:
-                    RefreshFocus(FocusIndex - 1, mode);
+                    RefreshFocus(FocusIndex + (Reverse ? 1 : - 1), mode);
                     break;
                 case Key.Down:
-                    RefreshFocus(FocusIndex + 1, mode);
+                    RefreshFocus(FocusIndex + (Reverse ? - 1 : 1), mode);
+                    break;
+                case Key.PageUp:
+                    if (FocusItem is IChildCollection col1)
+                        col1.Dropped = false;
+                    else
+                        handled = false;
+                    break;
+                case Key.PageDown:
+                    if (FocusItem is IChildCollection col2)
+                        col2.Dropped = true;
+                    else
+                        handled = false;
                     break;
                 case Key.Home:
-                    RefreshFocus(0, mode);
+                    RefreshFocus(Reverse ? InfoCollection.Count - 1 : 0, mode);
                     break;
                 case Key.End:
-                    RefreshFocus(InfoCollection.Count - 1, mode);
+                    RefreshFocus(Reverse ? 0 : InfoCollection.Count - 1, mode);
                     break;
                 default:
                     handled = false;
@@ -206,9 +227,18 @@ namespace ItemsViewer
                     item.Selected = true;
         }
 
-        public List<T> GetSelectList<T>(out int level)
+        public List<T> GetSelectList<T>() => GetSelectList().Select(x => (T)x.Source).ToList();
+
+        public List<T> GetSelectList<T>(out int level) => GetSelectList(out level).Select(x => (T)x.Source).ToList();
+
+        private List<ViewItem> GetSelectList()
         {
-            return GetSelectList(out level).Select(x => (T)x.Source).ToList();
+            List<ViewItem> ret = new List<ViewItem>();
+            if (ItemsCollection != null)
+                for (int i = 0; i < InfoCollection.Count; i++)
+                    if (InfoCollection.GetViewItem(i) is ViewItem item && item.Selected)
+                        ret.Add(item);
+            return ret;
         }
 
         private List<ViewItem> GetSelectList(out int level)
@@ -226,11 +256,7 @@ namespace ItemsViewer
                             ret.Add(item);
                 }
                 else
-                {
-                    for (int i = 0; i < InfoCollection.Count; i++)
-                        if (InfoCollection.GetViewItem(i) is ViewItem item && item.Selected)
-                            ret.Add(item);
-                }
+                    ret = GetSelectList();
             return ret;
         }
 
