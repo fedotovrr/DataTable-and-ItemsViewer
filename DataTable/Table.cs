@@ -8,7 +8,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
-using System.Windows.Media;
 using ItemsViewer;
 using DataTable.Header;
 
@@ -129,20 +128,33 @@ namespace DataTable
         private void FocusColumnIntoView()
         {
             if (FocusColumn < 0 || FocusColumn >= Header.Count)
+            {
                 return;
+            }
+
             double sp = 0;
             for (int i = 0; i < FocusColumn; i++)
+            {
                 sp += Header[i].Width;
+            }
+
             double ep = sp + Header[FocusColumn].Width;
             if (sp < ItemsHSB.Value)
+            {
                 ItemsHSB_SetValue(sp);
+            }
             else if (ItemsHSB.Value + ItemsBorder.ActualWidth < ep)
+            {
                 ItemsHSB_SetValue(ep - ItemsBorder.ActualWidth);
+            }
         }
 
         internal override void Item_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (dropBlock) return;
+            if (dropBlock)
+            {
+                return;
+            }
             //if (e.PropertyName != nameof(ViewItem.Focused) && e.PropertyName != nameof(ViewItem.Selected) && e.PropertyName != nameof(IChildCollection.Dropped) && e.PropertyName != nameof(IChildCollection.DropMarkVisible))
             //    IsActual = false;
             base.Item_PropertyChanged(sender, e);
@@ -150,9 +162,16 @@ namespace DataTable
 
         internal override void ItemCollection_CollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
         {
-            if (dropBlock) return;
+            if (dropBlock)
+            {
+                return;
+            }
+
             if (!IsInserting && !IsRomoving && !UndoRedoManager.IsPerforming)
+            {
                 UndoRedoManager.ClearBuffer();
+            }
+
             base.ItemCollection_CollectionChanged(sender, e);
             CollectionChanged?.Invoke(this, e);
         }
@@ -161,7 +180,10 @@ namespace DataTable
         {
             EditorOnKeyDown(e);
             ItemManagerOnKeyDown(e);
-            if (e.Handled) return;
+            if (e.Handled)
+            {
+                return;
+            }
 
             bool handled = true;
             Key key = e.Key;
@@ -169,44 +191,73 @@ namespace DataTable
             {
                 case Key.Left:
                     if (FocusItem?.Source is ITableRow row1 && row1.GetRowInfo() is CellInfo[] cells1)
+                    {
                         FocusColumn = CellInfo.GetFocusColumn(cells1, CellInfo.GetFocusColumn(cells1, FocusColumn) - 1);
+                    }
                     else
+                    {
                         FocusColumn--;
+                    }
+
                     ScrollIntoView(FocusItem);
                     break;
                 case Key.Right:
                     if (FocusItem?.Source is ITableRow row2 && row2.GetRowInfo() is CellInfo[] cells2 && FocusColumn > 0 && FocusColumn < cells2.Length)
+                    {
                         FocusColumn += cells2[FocusColumn].ColumnSpan;
+                    }
                     else
+                    {
                         FocusColumn++;
+                    }
+
                     ScrollIntoView(FocusItem);
                     break;
                 case Key.F:
                     if ((SearchControl.IsSearch || SearchControl.IsReplace) && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+                    {
                         SearchControl.Open();
+                    }
                     else
+                    {
                         handled = false;
+                    }
+
                     break;
                 case Key.Z:
                     if (IsUndoRedo && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+                    {
                         UndoRedoManager.Undo();
+                    }
                     else
+                    {
                         handled = false;
+                    }
+
                     break;
                 case Key.Y:
                     if (IsUndoRedo && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+                    {
                         UndoRedoManager.Redo();
+                    }
                     else
+                    {
                         handled = false;
+                    }
+
                     break;
                 default:
                     handled = false;
                     break;
             }
             if (handled)
+            {
                 e.Handled = true;
+            }
             else
+            {
                 base.OnKeyDown(e);
+            }
         }
 
 
@@ -219,7 +270,10 @@ namespace DataTable
             bool value = vc.Dropped;
             int count = ItemsCollection.SourceContainer.Count;
             for (int i = count - 1; i >= 0; i--)
+            {
                 SetDrop(ItemsCollection.SourceContainer[i], vc.DropLevel, value);
+            }
+
             vc.Dropped = !value;
             dropBlock = false;
             vc.Dropped = value;
@@ -230,10 +284,16 @@ namespace DataTable
             if (item is IChildCollection collection)
             {
                 if (collection.DropLevel == level)
+                {
                     collection.Dropped = value;
+                }
                 else if (collection.DropLevel < level)
+                {
                     for (int i = 0; i < collection.Count; i++)
+                    {
                         SetDrop(collection[i], level, value);
+                    }
+                }
             }
         }
     }

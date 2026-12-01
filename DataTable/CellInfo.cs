@@ -24,7 +24,11 @@ namespace DataTable
 
         internal static int GetFocusColumn(CellInfo[] cells, int targetColumn)
         {
-            if (cells == null || cells.Length == 0) return 0;
+            if (cells == null || cells.Length == 0)
+            {
+                return 0;
+            }
+
             int column = targetColumn < 0 ? 0 : targetColumn >= cells.Length ? cells.Length - 1 : targetColumn;
             int sum = 0;
             for (int i = 0; i < cells.Length; i += cells[i].ColumnSpan)

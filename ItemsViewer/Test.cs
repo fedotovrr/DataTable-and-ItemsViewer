@@ -2,8 +2,6 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
-using System.Linq;
-using System.Timers;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -23,17 +21,22 @@ namespace ItemsViewer
 
         internal virtual ViewCollection ItemsCollection { get; set; }
 
-        public DataTemplate ItemTemplate { get => _ItemsControl.ItemTemplate; set => _ItemsControl.ItemTemplate = value; }
+        public DataTemplate ItemTemplate
+        {
+            get => _ItemsControl.ItemTemplate; 
+            set => _ItemsControl.ItemTemplate = value;
+        }
 
         public object ItemsSource
         {
-            get
-            {
-                return ItemsCollection?.Source;
-            }
+            get => ItemsCollection?.Source;
             set
             {
-                if (ItemsSource == value) return;
+                if (ItemsSource == value)
+                {
+                    return;
+                }
+
                 if (ItemsCollection != null)
                 {
                     ItemsCollection.CollectionChanged -= ItemCollection_CollectionChanged;
@@ -45,7 +48,10 @@ namespace ItemsViewer
                     ItemsCollection.CollectionChanged += ItemCollection_CollectionChanged;
                 }
                 else
+                {
                     ItemsCollection = null;
+                }
+
                 _ItemsControl.ItemsSource = ItemsCollection;
                 _ItemsControl.PreviewMouseDown += _ItemsControl_MouseDown;
                 ItemsSourceChanged?.Invoke(this, null);
@@ -102,7 +108,9 @@ namespace ItemsViewer
         internal void ScrollIntoView(ViewItem item)
         {
             if (item != null)
+            {
                 _ItemsControl.ScrollIntoView(ItemsCollection.GetItem(item.Index));
+            }
         }
 
         public void ScrollIntoView(int index)

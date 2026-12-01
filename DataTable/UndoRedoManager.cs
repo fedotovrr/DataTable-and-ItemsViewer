@@ -1,8 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using ItemsViewer;
 
 namespace DataTable
@@ -42,27 +39,38 @@ namespace DataTable
                     {
                         int column = -1;
                         for (int i = 0; i < reads.Count; i++)
+                        {
                             if (reads[i].Item is ITableRow rowItem)
                             {
                                 column = reads[i].Column;
                                 rowItem.SetValue(reads[i].Column, reads[i].OldValue);
                                 UndropParents(reads[i].Item);
                             }
+                        }
+
                         _LastIndex--;
                         _parent.Select(reads.Select(x => x.Item));
-                        if (column > -1) _parent.FocusColumn = column;
+                        if (column > -1)
+                        {
+                            _parent.FocusColumn = column;
+                        }
                     }
                     else if (_buffer[_LastIndex] is List<RemoveCommand> removes)
                     {
                         for (int i = removes.Count - 1; i >= 0; i--)
+                        {
                             if (removes[i].Parent == null)
+                            {
                                 _parent.ItemsCollection.Insert(removes[i].Index, new List<object> { removes[i].Item });
+                            }
                             else if (removes[i].Parent is IChildCollection collection)
                             {
                                 collection.Insert(removes[i].Index, removes[i].Item);
                                 collection.Dropped = true;
                                 UndropParents(collection);
                             }
+                        }
+
                         _LastIndex--;
                         _parent.Select(removes.Select(x => x.Item));
                     }
@@ -71,17 +79,25 @@ namespace DataTable
                         if (move.PasteCommand != null)
                         {
                             if (move.PasteCommand.Parent == null)
+                            {
                                 _parent.ItemsCollection.Remove(move.PasteCommand.Items, false);
+                            }
                             else if (move.PasteCommand.Parent is IChildCollection collection)
+                            {
                                 for (int i = 0; i < move.PasteCommand.Items.Count; i++)
+                                {
                                     collection.Remove(move.PasteCommand.Items[i]);
+                                }
+                            }
                         }
                         if (move.RemoveItems != null && move.RemoveItems.Count > 0)
                         {
                             for (int i = move.RemoveItems.Count - 1; i >= 0; i--)
                             {
                                 if (move.RemoveItems[i].Parent == null)
+                                {
                                     _parent.ItemsCollection.Insert(move.RemoveItems[i].Index, new List<object> { move.RemoveItems[i].Item });
+                                }
                                 else if (move.RemoveItems[i].Parent is IChildCollection collection)
                                 {
                                     collection.Insert(move.RemoveItems[i].Index, move.RemoveItems[i].Item);
@@ -113,15 +129,21 @@ namespace DataTable
                     {
                         int column = -1;
                         for (int i = 0; i < reads.Count; i++)
+                        {
                             if (reads[i].Item is ITableRow rowItem)
                             {
                                 column = reads[i].Column;
                                 rowItem.SetValue(reads[i].Column, reads[i].NewValue);
                                 UndropParents(reads[i].Item);
                             }
+                        }
+
                         _LastIndex++;
                         _parent.Select(reads.Select(x => x.Item));
-                        if (column > -1) _parent.FocusColumn = column;
+                        if (column > -1)
+                        {
+                            _parent.FocusColumn = column;
+                        }
                     }
                     else if (_buffer[index] is List<RemoveCommand> removes)
                     {
@@ -131,11 +153,16 @@ namespace DataTable
                     else if (_buffer[index] is MoveCommand move)
                     {
                         if (move.RemoveItems != null && move.RemoveItems.Count > 0)
+                        {
                             _parent.ItemsCollection.Remove(move.RemoveItems.Select(x => x.Item).ToList(), false);
+                        }
+
                         if (move.PasteCommand != null)
                         {
                             if (move.PasteCommand.Parent == null)
+                            {
                                 _parent.ItemsCollection.Insert(move.PasteCommand.Index, move.PasteCommand.Items);
+                            }
                             else if (move.PasteCommand.Parent is IChildCollection collection)
                             {
                                 collection.InsertRange(move.PasteCommand.Index, move.PasteCommand.Items);
@@ -161,7 +188,10 @@ namespace DataTable
             {
                 int index = _LastIndex + 1;
                 if (index < _buffer.Count && index >= 0)
+                {
                     _buffer.RemoveRange(index, _buffer.Count - index);
+                }
+
                 _buffer.Add(command);
                 _LastIndex = _buffer.Count - 1;
             }

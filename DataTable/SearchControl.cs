@@ -1,8 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Controls;
 using System.Windows;
 using System.Windows.Input;
@@ -12,7 +10,6 @@ using ItemsViewer;
 using System.Windows.Shapes;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using System.Globalization;
 using System.Threading;
 
 namespace DataTable
@@ -177,27 +174,40 @@ namespace DataTable
                     break;
                 case Key.Enter:
                     if (ReplaceText.IsFocused)
+                    {
                         ReplaceButton_Click(sender, e);
+                    }
                     else if (LevelFilterText.IsFocused)
+                    {
                         FilterButton_Click(sender, e);
+                    }
                     else
+                    {
                         SearchButton_Click(null, null);
+                    }
+
                     break;
                 default:
                     handled = false;
                     break;
             }
             if (handled)
+            {
                 e.Handled = true;
+            }
             else
+            {
                 base.OnKeyDown(e);
+            }
         }
 
         private void GridSplitter_DragDelta(object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e)
         {
             double ns = ActualWidth - e.HorizontalChange;
             if (ns > 150 && ns < Table.ItemsBorder.ActualWidth)
+            {
                 Width = ns;
+            }
         }
 
         private void SearchButton_Click(object sender, RoutedEventArgs e)
@@ -206,10 +216,18 @@ namespace DataTable
             int iCount = table.ItemsCollection.Count;
             bool reg = Reg.IsChecked.Value;
             string sValue = reg ? SearchText.Text : SearchText.Text.ToLower();
-            if (iCount == 0 || String.IsNullOrEmpty(sValue)) return;
+            if (iCount == 0 || String.IsNullOrEmpty(sValue))
+            {
+                return;
+            }
+
             ITableRow row = table.FocusItem == null ? table.ItemsCollection.GetItem(0) as ITableRow : table.FocusItem.Source as ITableRow;
             ViewItem item = table.FocusItem == null ? table.ItemsCollection.GetViewItem(0) : table.FocusItem;
-            if (row == null || item == null) return;
+            if (row == null || item == null)
+            {
+                return;
+            }
+
             int fc = Searcher(row, table.FocusColumn + 1, sValue, reg);
             if (fc > -1)
             {
@@ -241,9 +259,16 @@ namespace DataTable
         private static int Searcher(ITableRow row, int startColumn, string sValue, bool reg)
         {
             if (row != null && row.GetRowInfo() is CellInfo[] cells)
+            {
                 for (int i = startColumn; i < cells.Length; i++)
+                {
                     if ((reg ? cells[i].Value : cells[i].Value?.ToLower())?.Contains(sValue) == true)
+                    {
                         return i;
+                    }
+                }
+            }
+
             return -1;
         }
 
@@ -254,32 +279,55 @@ namespace DataTable
             bool reg = Reg.IsChecked.Value;
             string sValue = reg ? SearchText.Text : SearchText.Text.ToLower();
             string rValue = ReplaceText.Text;
-            if (iCount == 0 || String.IsNullOrEmpty(sValue)) return;
+            if (iCount == 0 || String.IsNullOrEmpty(sValue))
+            {
+                return;
+            }
+
             List<UndoRedoManager.ReadCommand> comands = new List<UndoRedoManager.ReadCommand>();
             for (int j = 0; j < iCount; j++)
+            {
                 if (table.ItemsCollection.GetItem(j) is ITableRow row && row.GetRowInfo() is CellInfo[] cells)
+                {
                     for (int i = 0; i < cells.Length; i++)
+                    {
                         if (!cells[i].ReadOnly && cells[i].Value is string value && !string.IsNullOrEmpty(value))
+                        {
                             if ((reg ? value.Replace(sValue, rValue) : ReplaceIgnoreCase(value, sValue, rValue)) is string newVal && newVal != value)
                             {
                                 row.SetValue(i, newVal);
                                 comands.Add(new UndoRedoManager.ReadCommand(row, value, newVal, i));
                             }
+                        }
+                    }
+                }
+            }
+
             if (table.IsUndoRedo && comands.Count > 0)
+            {
                 table.UndoRedoManager.RegistredNewCommand(comands);
+            }
         }
 
         private static string ReplaceIgnoreCase(string input, string pattern, string replacement)
         {
 
             if (String.IsNullOrEmpty(input) || String.IsNullOrEmpty(pattern))
+            {
                 return input;
+            }
+
             string il = input.ToLower();
             string pl = pattern.ToLower();
             string ret = input;
             for (int i = input.Length - pattern.Length; i >= 0; i--)
+            {
                 if (il.Substring(i, pl.Length) == pl)
+                {
                     ret = input.Substring(0, i) + replacement + input.Substring(i + pl.Length, input.Length - (i + pl.Length));
+                }
+            }
+
             return ret;
         }
 
@@ -288,8 +336,12 @@ namespace DataTable
             Table table = Table;
             table.ItemsCollection.Filter.Remove(table.ItemsCollection.Filter.GetItems(-1));
             if (ToIntArray(LevelFilterText.Text) is List<int> items && items.Any())
+            {
                 foreach (int item in items)
+                {
                     table.ItemsCollection.Filter.Add(new Header.FilterItem((byte)item));
+                }
+            }
         }
 
         public static List<int> ToIntArray(string value) => ToIntArray(value, new char[] { '…', '.', '—', '–', '−', '-', ':' }, new char[] { ' ', ',', ';' });
@@ -302,19 +354,31 @@ namespace DataTable
                 char rc = rangeSeparators.First();
                 char sc = separators.First();
                 for (int i = 0; i < rangeSeparators.Length; i++)
+                {
                     value = value.Replace(rangeSeparators[i], rc);
+                }
+
                 for (int i = 0; i < separators.Length; i++)
+                {
                     value = value.Replace(separators[i], sc);
+                }
+
                 value = new string(value.Where(c => char.IsDigit(c) || c == rc || c == sc).ToArray());
                 string[] values = value.Split(sc);
                 for (int i = 0; i < values.Length; i++)
                 {
                     int[] range = values[i].Split(rc).Select(x => int.TryParse(x, out int v) ? v : 0).Where(x => x > 0).ToArray();
                     if (range.Length == 1)
+                    {
                         array.Add(range[0]);
+                    }
                     else
+                    {
                         for (int j = 1; j < range.Length; j++)
+                        {
                             array.AddRange(Enumerable.Range(Math.Min(range[j - 1], range[j]), Math.Abs(range[j - 1] - range[j]) + 1));
+                        }
+                    }
                 }
             }
             return array.Distinct().OrderBy(x => x).ToList();

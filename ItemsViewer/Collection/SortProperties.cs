@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
-using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Security;
@@ -39,11 +38,18 @@ namespace ItemsViewer.Collection
             else
             {
                 if (sortType == SortTypes.None)
+                {
                     sortType = SortTypes.Ascending;
+                }
                 else if (sortType == SortTypes.Ascending)
+                {
                     sortType = SortTypes.Descending;
+                }
                 else if (sortType == SortTypes.Descending)
+                {
                     sortType = SortTypes.None;
+                }
+
                 NotifyPropertyChanged(nameof(SortProperties.SortType));
             }
             Source.CollectionChanged_CollectionChanged(Source, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset, null));
@@ -86,20 +92,37 @@ namespace ItemsViewer.Collection
             {
                 CellInfo[] xa = ((Tuple<object, CellInfo[]>)x).Item2;
                 CellInfo[] ya = ((Tuple<object, CellInfo[]>)y).Item2;
-                if (xa != null && (Column >= xa.Length || String.IsNullOrEmpty(xa[Column].Value))) xa = null;
-                if (ya != null && (Column >= ya.Length || String.IsNullOrEmpty(ya[Column].Value))) ya = null;
+                if (xa != null && (Column >= xa.Length || String.IsNullOrEmpty(xa[Column].Value)))
+                {
+                    xa = null;
+                }
+
+                if (ya != null && (Column >= ya.Length || String.IsNullOrEmpty(ya[Column].Value)))
+                {
+                    ya = null;
+                }
+
                 int r = 0;
                 if (xa != null && ya != null)
                 {
                     if (Double.TryParse(xa[Column].Value, out double xdv) && Double.TryParse(ya[Column].Value, out double ydv))
+                    {
                         r = xdv == ydv ? 0 : xdv > ydv ? 1 : -1;
+                    }
                     else
+                    {
                         r = SafeNativeMethods.StrCmpLogicalW(xa[Column].Value, ya[Column].Value);
+                    }
                 }
                 else if (xa == null && ya != null)
+                {
                     r = -1;
+                }
                 else if (xa != null && ya == null)
+                {
                     r = 1;
+                }
+
                 return Invert ? r == 0 ? 0 : r == 1 ? -1 : 1 : r;
             }
         }

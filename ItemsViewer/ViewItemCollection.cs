@@ -26,10 +26,18 @@ namespace ItemsViewer
         private bool dropped;
 
         [XmlIgnore]
-        public byte DropLevel { get => dropLevel; set => dropLevel = value; }
+        public byte DropLevel
+        {
+            get => dropLevel; 
+            set => dropLevel = value;
+        }
 
         [XmlIgnore]
-        public bool Dropped { get => dropped; set => ValueSetter(ref dropped, value); }
+        public bool Dropped
+        {
+            get => dropped; 
+            set => ValueSetter(ref dropped, value);
+        }
 
         [XmlIgnore]
         public bool DropMarkVisible => Children.Count > 0;
@@ -132,7 +140,11 @@ namespace ItemsViewer
 
         public virtual void InsertRange(int index, IEnumerable<object> collection)
         {
-            if (collection == null) return;
+            if (collection == null)
+            {
+                return;
+            }
+
             Children.CollectionChanged -= Children_CollectionChanged;
             bool oldmarck = DropMarkVisible;
             foreach (object item in collection)

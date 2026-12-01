@@ -1,9 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Linq;
 using System.Runtime.CompilerServices;
-using System.Text;
 using System.Windows.Shapes;
 using System.Windows;
 using System.Windows.Controls;
@@ -13,7 +11,6 @@ using System.Globalization;
 using System.Windows.Input;
 using System.Windows.Controls.Primitives;
 using System.Collections.ObjectModel;
-using System.Collections;
 using ItemsViewer.Collection;
 using System.Threading;
 
@@ -193,14 +190,20 @@ namespace DataTable.Header
         private void RefreshFilterCollection()
         {
             if (Parent.ItemsCollection == null)
+            {
                 return;
+            }
+
             filterPopup.Width = Width + 1;
             filterPopup.IsOpen = true;
             FilterItems.Clear();
             List<FilterItem> newItems = Parent.ItemsCollection.Filter.GetItems(Column);
             newItems.Sort(new SortProperties.NaturalStringComparer<FilterItem>(x => x.Text));
             for (int i = 0; i < newItems.Count; i++)
+            {
                 FilterItems.Add(newItems[i]);
+            }
+
             itemsControl.Focus();
         }
 
@@ -224,7 +227,9 @@ namespace DataTable.Header
             {
                 e.Handled = true;
                 if (Parent.ItemsCollection.Filter.Remove(itemsControl.SelectedItems))
+                {
                     RefreshFilterCollection();
+                }
             }
         }
 
@@ -248,7 +253,10 @@ namespace DataTable.Header
             {
                 RefreshIsCheckedValues = true;
                 for (int i = 0; i < FilterItems.Count; i++)
+                {
                     FilterItems[i].IsChecked = value;
+                }
+
                 RefreshIsCheckedValues = false;
             }
         }
@@ -261,7 +269,10 @@ namespace DataTable.Header
         private void ButtonSort_Click(object sender, RoutedEventArgs e)
         {
             if (!Parent.TrySort)
+            {
                 return;
+            }
+
             Parent?.EndEdit(true);
             Parent?.ItemsCollection?.Sort.SwitchSort(Column);
         }

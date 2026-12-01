@@ -2,12 +2,9 @@
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
-using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
 using System.Windows.Input;
-using System.Windows.Media;
 using ItemsViewer;
 
 namespace DataTable
@@ -28,7 +25,10 @@ namespace DataTable
         private void EditorOnKeyDown(KeyEventArgs e)
         {
             if (e.Handled)
+            {
                 return;
+            }
+
             bool handled = true;
             Key key = e.Key == Key.System ? e.SystemKey : e.Key;
             switch (key)
@@ -41,14 +41,22 @@ namespace DataTable
                     break;
                 case Key.Enter:
                     if (EditBox == null)
+                    {
                         Edit();
+                    }
                     else
+                    {
                         EndEdit(true);
+                    }
+
                     break;
                 case Key.Back:
                     Edit();
                     if (EditBox != null && EditBox.eTextBox != null)
+                    {
                         EditBox.eTextBox.Text = "";
+                    }
+
                     break;
                 default:
                     handled = false;
@@ -76,12 +84,18 @@ namespace DataTable
                 }
             }
             if (handled)
+            {
                 e.Handled = true;
+            }
         }
 
         private void Table_TextInput(object sender, TextCompositionEventArgs e)
         {
-            if (EditBox != null || Keyboard.Modifiers != ModifierKeys.None) return;
+            if (EditBox != null || Keyboard.Modifiers != ModifierKeys.None)
+            {
+                return;
+            }
+
             Edit();
             if (EditBox != null && EditBox.eTextBox != null && !EditBox.eTextBox.IsReadOnly)
             {
@@ -102,24 +116,39 @@ namespace DataTable
 
         private void RefreshEdit()
         {
-            if (EditBox == null) return;
+            if (EditBox == null)
+            {
+                return;
+            }
+
             if (EditBox.Parent != null)
+            {
                 ((Grid)EditBox.Parent).Children.Remove(EditBox);
+            }
+
             for (int i = 0; i < ItemsPanel.Children.Count; i++)
+            {
                 if (ItemsPanel.Children[i] is RowControl ti && ti.Visibility == Visibility.Visible && ti.DataContext == FocusItem)
                 {
                     ti?.Cells[EditColumn]?.Children.Add(EditBox);
                     EditBox.eTextBox.Focus();
                     return;
                 }
+            }
         }
 
         internal void Edit()
         {
             if (EditBox != null)
+            {
                 EndEdit(true);
+            }
+
             if (FocusItem == null)
+            {
                 return;
+            }
+
             ScrollIntoView(FocusItem.Index);
             EditItem = FocusItem.Source as ITableRow;
             if (EditItem != null && EditItem.GetRowInfo() is CellInfo[] cells && CellInfo.GetFocusColumn(cells, FocusColumn) is int editColumn && editColumn >= 0 && editColumn < cells.Length)
@@ -130,7 +159,9 @@ namespace DataTable
                 RefreshEdit();
             }
             else
+            {
                 EditItem = null;
+            }
         }
 
         internal void EndEdit(bool confirm, int func = 0)
@@ -141,9 +172,15 @@ namespace DataTable
             // 3 add left
             // 4 add right
             if (EditBox == null)
+            {
                 return;
+            }
+
             if (EditBox.Parent != null)
+            {
                 ((Grid)EditBox.Parent).Children.Remove(EditBox);
+            }
+
             string newText = EditBox.NewText;
             string oldText = EditBox.OldText;
             EditBox.SelectionChanged -= EditBox_SelectionChanged;
@@ -156,31 +193,48 @@ namespace DataTable
                     {
                         case 0:
                             for (int i = 0; i < ItemsCollection.Count; i++)
+                            {
                                 ItemValueSetter(i, comands, (x) => newText);
+                            }
+
                             break;
                         case 1:
                             {
                                 GetNumValue(newText, out int num, out string numtext);
                                 if (FocusItem?.Index is int fi && fi >= 0 && fi < ItemsCollection.Count)
+                                {
                                     for (int i = fi - 1; i >= 0; i--)
+                                    {
                                         ItemValueSetter(i, comands, (x) => numtext + (num = num - 1).ToString());
+                                    }
+                                }
                             }
                             break;
                         case 2:
                             {
                                 GetNumValue(newText, out int num, out string numtext);
                                 if (FocusItem?.Index is int fi && fi >= 0 && fi < ItemsCollection.Count)
+                                {
                                     for (int i = fi + 1; i < ItemsCollection.Count; i++)
+                                    {
                                         ItemValueSetter(i, comands, (x) => numtext + (num = num + 1).ToString());
+                                    }
+                                }
                             }
                             break;
                         case 3:
                             for (int i = 0; i < ItemsCollection.Count; i++)
+                            {
                                 ItemValueSetter(i, comands, (x) => newText + x);
+                            }
+
                             break;
                         case 4:
                             for (int i = 0; i < ItemsCollection.Count; i++)
+                            {
                                 ItemValueSetter(i, comands, (x) => x + newText);
+                            }
+
                             break;
                     }
                 }
@@ -188,7 +242,9 @@ namespace DataTable
                 EditItem.SetValue(EditColumn, newText);
                 comands.Add(new UndoRedoManager.ReadCommand(EditItem, oldText, newText, EditColumn));
                 if (IsUndoRedo)
+                {
                     UndoRedoManager.RegistredNewCommand(comands);
+                }
             }
             EditBox = null;
             this.Focus();
@@ -214,16 +270,24 @@ namespace DataTable
         {
             num = 0;
             value = input;
-            if (!string.IsNullOrEmpty(input)) 
-                for (int i = input.Length - 1; i >= 0; i--) 
+            if (!string.IsNullOrEmpty(input))
+            {
+                for (int i = input.Length - 1; i >= 0; i--)
+                {
                     if (!char.IsDigit(input[i]) || i == 0) 
                     {
                         if (!char.IsDigit(input[i]))
+                        {
                             i++;
+                        }
+
                         value = input.Substring(0, i);
                         int.TryParse(input.Substring(i), out num);
                         return true;
                     }
+                }
+            }
+
             return false;
         }
     }

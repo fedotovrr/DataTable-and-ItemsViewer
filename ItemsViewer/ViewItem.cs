@@ -1,8 +1,6 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Xml.Serialization;
 
@@ -34,16 +32,44 @@ namespace ItemsViewer
         private object source;
 
         [XmlIgnore]
-        public int Index { get => index; internal set => index = value; }
+        public int Index
+        {
+            get => index; 
+            internal set => index = value;
+        }
 
         [XmlIgnore]
-        public bool Focused { get => focused; internal set { if (focused != value) { focused = value; NotifyPropertyChanged(); } } }
+        public bool Focused
+        {
+            get => focused;
+            internal set
+            {
+                if (focused != value)
+                {
+                    focused = value; NotifyPropertyChanged();
+                }
+            }
+        }
 
         [XmlIgnore]
-        public bool Selected { get => selected; internal set { if (selected != value) { selected = value; NotifyPropertyChanged(); } } }
+        public bool Selected
+        {
+            get => selected;
+            internal set
+            {
+                if (selected != value)
+                {
+                    selected = value; NotifyPropertyChanged();
+                }
+            }
+        }
 
         [XmlIgnore]
-        public object Source { get => source == null ? this : source; internal set => source = value; }
+        public object Source
+        {
+            get => source == null ? this : source; 
+            internal set => source = value;
+        }
 
 
 

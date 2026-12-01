@@ -1,11 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.ComponentModel;
-using System.Threading.Tasks;
-using System.Collections.ObjectModel;
-using System.Runtime.CompilerServices;
 using DataTable;
 using DataTable.Header;
 using System.Collections.Specialized;
@@ -36,18 +32,36 @@ namespace ItemsViewer.Collection
         public bool IsVisibleRow(CellInfo[] cells, byte level)
         {
             if (Filters.Where(x => x.Column == -1).Any() && Filters.FirstOrDefault(x => x.Column == -1 && x.Level == level) == null)
+            {
                 return false;
+            }
+
             for (int i = 0; i < cells.Length; i++)
+            {
                 foreach (FilterItem x in Filters.Where(x => x.IsChecked && x.Column == i))
+                {
                     if (!( x.IsReg ? Regex.IsMatch(cells[x.Column].Value ?? "", x.Value ?? "") : Contains(cells[x.Column].Value, x.Value) ))
+                    {
                         return false;
+                    }
+                }
+            }
+
             return true;
         }
 
         private bool Contains(string source, string value)
         {
-            if (String.IsNullOrEmpty(source) && String.IsNullOrEmpty(value)) return true;
-            if (String.IsNullOrEmpty(source) || String.IsNullOrEmpty(value)) return false;
+            if (String.IsNullOrEmpty(source) && String.IsNullOrEmpty(value))
+            {
+                return true;
+            }
+
+            if (String.IsNullOrEmpty(source) || String.IsNullOrEmpty(value))
+            {
+                return false;
+            }
+
             return source.IndexOf(value, StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
@@ -78,11 +92,14 @@ namespace ItemsViewer.Collection
         {
             bool change = false;
             foreach (FilterItem item in items)
+            {
                 if (Filters.Remove(item))
                 {
                     change = true;
                     item.PropertyChanged -= Item_PropertyChanged;
                 }
+            }
+
             if (change)
             {
                 CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Remove, items));

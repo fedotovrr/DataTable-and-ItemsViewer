@@ -21,9 +21,13 @@ namespace DataTable.Header
                 trySort && column == Column)
             {
                 if (type == SortProperties.SortTypes.Descending)
+                {
                     return Geometry.Parse("M 0,0 14,0 7,7");
+                }
                 else if (type == SortProperties.SortTypes.Ascending)
+                {
                     return Geometry.Parse("M 7,0 14,7 0,7");
+                }
             }
             return null;
         }

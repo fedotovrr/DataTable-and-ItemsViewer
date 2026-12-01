@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Threading;
@@ -48,7 +47,11 @@ namespace DataTable
             get => isDragCapture;
             set
             {
-                if (isDragCapture == value) return;
+                if (isDragCapture == value)
+                {
+                    return;
+                }
+
                 isDragCapture = value;
                 RefreshDragOverMarker();
             }
@@ -83,7 +86,9 @@ namespace DataTable
         private void DroppedMarker_Click(object sender, RoutedEventArgs e)
         {
             if (ParentTable != null && (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift && _DataContext is IChildCollection vc)
+            {
                 ParentTable.SetDrop(vc);
+            }
         }
 
 
@@ -99,7 +104,10 @@ namespace DataTable
                 ParentTable.IsDoDragDrop = true;
                 DragDrop.DoDragDrop(this, data, DragDropEffects.Move);
                 if (data.IsRemove)
+                {
                     ParentTable.Remove(ParentTable.IsUndoRedo, false);
+                }
+
                 ParentTable.IsDoDragDrop = false;
             }
         }
@@ -134,13 +142,17 @@ namespace DataTable
                 {
                     int level = DataContext is IChildCollection collection ? collection.DropLevel : 1;
                     if (ParentTable.DragDropOptions.IsDropFiles && ParentTable.FilesToItem(files, ref level) is List<object> items)
+                    {
                         ParentTable.InsertItems(null, items, level, viewItem);
+                    }
                 }
                 else if (e.Data.GetData(typeof(ClipboardData).FullName) is ClipboardData dp && dp.GetObject(ParentTable.ItemsCollection.SourceItemType, true) is List<object> items &&
                     (ParentTable.DragDropOptions.DropType == DragDropOptions.DropTypes.Full || (ParentTable.DragDropOptions.DropType == DragDropOptions.DropTypes.Local && ParentTable.IsDoDragDrop)))
                 {
                     if (ParentTable.IsDoDragDrop)
+                    {
                         ParentTable.InsertItems(ParentTable, items, dp.DropLevel, viewItem);
+                    }
                     else
                     {
                         dp.IsRemove = true;
@@ -155,9 +167,15 @@ namespace DataTable
         private void TableItem_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
             if (e.OldValue is INotifyPropertyChanged oldChanged)
+            {
                 oldChanged.PropertyChanged -= ViewContext_PropertyChanged;
+            }
+
             if (e.NewValue is INotifyPropertyChanged newChanged)
+            {
                 newChanged.PropertyChanged += ViewContext_PropertyChanged;
+            }
+
             _DataContext = e.NewValue;
             Refresh();
         }
@@ -165,18 +183,26 @@ namespace DataTable
         private void ViewContext_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName != nameof(ViewItem.Selected) && e.PropertyName != nameof(ViewItem.Focused) && e.PropertyName != nameof(IChildCollection.Dropped))
+            {
                 Refresh();
+            }
         }
 
         private void ParentTable_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(Table.FocusColumn))
+            {
                 RefreshFocus();
+            }
         }
 
         private void Cell_MouseDown(object sender, MouseButtonEventArgs e)
         {
-            if (e.ChangedButton != MouseButton.Left) return;
+            if (e.ChangedButton != MouseButton.Left)
+            {
+                return;
+            }
+
             if (ParentTable != null)
             {
                 ParentTable.EndEdit(true);
@@ -196,18 +222,27 @@ namespace DataTable
             {
                 int focusColumn = CellInfo.GetFocusColumn(cells, ParentTable.FocusColumn);
                 if (FocusBorder.Parent is Grid oldFocusCell && RowGrid.Children.IndexOf(oldFocusCell) != focusColumn)
+                {
                     oldFocusCell.Children.Remove(FocusBorder);
+                }
+
                 if (FocusBorder.Parent == null && focusColumn >= 0 && focusColumn < RowGrid.Children.Count)
+                {
                     ((Grid)RowGrid.Children[focusColumn]).Children.Add(FocusBorder);
+                }
             }
         }
 
         private void RefreshDragOverMarker()
         {
             if (IsDragCapture)
+            {
                 DropOverBorder.Visibility = Visibility.Visible;
+            }
             else
+            {
                 DropOverBorder.Visibility = Visibility.Collapsed;
+            }
         }
 
         public virtual void Refresh()
@@ -233,7 +268,9 @@ namespace DataTable
                         break;
                     }
                     else
+                    {
                         obj = VisualTreeHelper.GetParent(obj);
+                    }
                 }
             }
             if (DataContext is ViewItem vi && vi.Source is ITableRow row && row.GetRowInfo() is CellInfo[] cells)
@@ -255,9 +292,14 @@ namespace DataTable
                     {
                         ColumnDefinition cd = new ColumnDefinition();
                         if (ParentTable.IsNoneColumn)
+                        {
                             cd.SetBinding(ColumnDefinition.WidthProperty, new Binding(nameof(ParentTable.ItemsBorder.ActualWidth)) { Source = ParentTable.ItemsBorder });
+                        }
                         else
+                        {
                             cd.SetBinding(ColumnDefinition.WidthProperty, new Binding(nameof(Header.HeaderCell.Width)) { Source = ParentTable.Header[i] });
+                        }
+
                         RowGrid.ColumnDefinitions.Add(cd);
 
                         Grid newCell = new Grid() { Background = new SolidColorBrush(new Color { A = 0, R = 0, G = 0, B = 0 }), AllowDrop = true };
@@ -294,7 +336,9 @@ namespace DataTable
                     text.TextAlignment = cells[i].TextAlignment;
                     Grid.SetColumnSpan(cell, (cells[i].ColumnSpan > 0 ? cells[i].ColumnSpan : 1));
                     if (i >= sh && i <= eh)
+                    {
                         cell.Visibility = Visibility.Collapsed;
+                    }
                     else
                     {
                         cell.Visibility = Visibility.Visible;

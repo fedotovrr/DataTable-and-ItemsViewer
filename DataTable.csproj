@@ -1,104 +1,39 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
-  <PropertyGroup>
-    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
-    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
-    <ProjectGuid>{BACA435A-26D8-4324-9267-21F7E0638AFF}</ProjectGuid>
-    <OutputType>Library</OutputType>
-    <AppDesignerFolder>Properties</AppDesignerFolder>
-    <RootNamespace>DataTable</RootNamespace>
-    <AssemblyName>DataTable-and-ItemsViewer</AssemblyName>
-    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
-    <FileAlignment>512</FileAlignment>
-    <TargetFrameworkProfile />
-  </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
-    <DebugSymbols>true</DebugSymbols>
-    <DebugType>full</DebugType>
-    <Optimize>false</Optimize>
-    <OutputPath>bin\Debug\</OutputPath>
-    <DefineConstants>DEBUG;TRACE</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
-    <PlatformTarget>AnyCPU</PlatformTarget>
-  </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
-    <DebugType>pdbonly</DebugType>
-    <Optimize>true</Optimize>
-    <OutputPath>bin\Release\</OutputPath>
-    <DefineConstants>TRACE</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
-    <PlatformTarget>AnyCPU</PlatformTarget>
-  </PropertyGroup>
-  <PropertyGroup>
-    <SignAssembly>true</SignAssembly>
-  </PropertyGroup>
-  <PropertyGroup>
-    <AssemblyOriginatorKeyFile>key.snk</AssemblyOriginatorKeyFile>
-  </PropertyGroup>
-  <ItemGroup>
-    <Reference Include="PresentationCore" />
-    <Reference Include="PresentationFramework" />
-    <Reference Include="PresentationFramework.Aero" />
-    <Reference Include="presentationframework.aero2" />
-    <Reference Include="System" />
-    <Reference Include="System.Core" />
-    <Reference Include="System.Windows" />
-    <Reference Include="System.Xaml" />
-    <Reference Include="Microsoft.CSharp" />
-    <Reference Include="System.XML" />
-    <Reference Include="WindowsBase" />
-  </ItemGroup>
-  <ItemGroup>
-    <Compile Include="DataTable\Header\HeaderInfo.cs" />
-    <Compile Include="ItemsViewer\ItemsViewer.cs" />
-    <Compile Include="ItemsViewer\ItemsViewerSelectable.cs" />
-    <Compile Include="ItemsViewer\Collection\CollectionContainer.cs" />
-    <Compile Include="ItemsViewer\Collection\FilterManager.cs" />
-    <Compile Include="ItemsViewer\Collection\SortProperties.cs" />
-    <Compile Include="ItemsViewer\Collection\ViewCollection.cs" />
-    <Compile Include="ItemsViewer\Collection\ViewCollectionIList.cs" />
-    <Compile Include="ItemsViewer\DefaultItem.cs" />
-    <Compile Include="ItemsViewer\Test.cs" />
-    <Compile Include="DataTable\RowMenu.cs" />
-    <Compile Include="DataTable\Table.cs" />
-    <Compile Include="DataTable\TableStyle.cs" />
-    <Compile Include="ItemsViewer\IChildCollection.cs" />
-    <Compile Include="ItemsViewer\LevelToWidthConverter.cs" />
-    <Compile Include="ItemsViewer\TypeManager.cs" />
-    <Compile Include="ItemsViewer\ViewItem.cs" />
-    <Compile Include="ItemsViewer\ViewItemCollection.cs" />
-    <Compile Include="ObservableList.cs" />
-    <Compile Include="DataTable\CellInfo.cs" />
-    <Compile Include="DataTable\ClipboardData.cs" />
-    <Compile Include="DataTable\ColumnSplitter.cs" />
-    <Compile Include="DataTable\RowControl.cs" />
-    <Compile Include="DataTable\CopyOptions.cs" />
-    <Compile Include="DataTable\DragDropOptions.cs" />
-    <Compile Include="DataTable\EditBox.cs" />
-    <Compile Include="DataTable\Header\HeaderCellSelector.cs" />
-    <Compile Include="DataTable\Header\FilterBrushConverter.cs" />
-    <Compile Include="DataTable\Header\FilterItem.cs" />
-    <Compile Include="DataTable\Header\HeaderCell.cs" />
-    <Compile Include="DataTable\Header\SortIconConverter.cs" />
-    <Compile Include="DataTable\ITableRow.cs" />
-    <Compile Include="DataTable\PasteOptions.cs" />
-    <Compile Include="DataTable\SearchControl.cs" />
-    <Compile Include="DataTable\TableEditor.cs" />
-    <Compile Include="DataTable\TableItemManager.cs" />
-    <Compile Include="DataTable\UndoRedoManager.cs" />
-    <Compile Include="Properties\AssemblyInfo.cs" />
-  </ItemGroup>
-  <ItemGroup>
-    <Page Include="Style.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="key.snk" />
-  </ItemGroup>
-  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<LangVersion>11.0</LangVersion>
+		<TargetFrameworks>net4.8;net8.0-windows;net9.0-windows;net10.0-windows</TargetFrameworks>
+		<UseWPF>true</UseWPF>
+		<AssemblyVersion>1.5.0.0</AssemblyVersion>
+
+		<AssemblyName>DataTable-and-ItemsViewer</AssemblyName>
+
+		<PackageId>DataTable-and-ItemsViewer</PackageId>
+		<Version>1.5.0</Version>
+		<Title>DataTable-and-ItemsViewer</Title>
+		<Authors></Authors>
+		<Company></Company>
+		<Description>LControl for collection view and dynamic table control</Description>
+		<Copyright>Copyright 2026</Copyright>
+
+		<PackageLicenseExpression>MIT</PackageLicenseExpression>
+		<PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+		<PackageProjectUrl>https://github.com/fedotovrr/DataTable-and-ItemsViewer</PackageProjectUrl>
+		<RepositoryUrl>https://github.com/fedotovrr/DataTable-and-ItemsViewer</RepositoryUrl>
+
+		<PackageReleaseNotes></PackageReleaseNotes>
+		<PackageTags>Collection Items Viewer Panel ItemsPanel ItemsViewer Virtualization Virtualizing VirtualizingPanel ScrollByPixel Scroll ByPixel Pixel WPF Dynamic Table Control Data DataTable</PackageTags>
+		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+		<SignAssembly>False</SignAssembly>
+
+		<SignAssembly>true</SignAssembly>
+		<AssemblyOriginatorKeyFile>$(SolutionDir)Crt\key.snk</AssemblyOriginatorKeyFile>
+
+	</PropertyGroup>
+
+	<ItemGroup Condition="'$(TargetFramework)' == 'net4.8'">
+		<Reference Include="PresentationFramework.Aero" />
+		<Reference Include="PresentationFramework.Aero2" />
+	</ItemGroup>
+
 </Project>

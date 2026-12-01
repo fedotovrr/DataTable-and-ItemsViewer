@@ -1,9 +1,5 @@
 ﻿using System;
 using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace ItemsViewer.Collection
 {
@@ -43,13 +39,18 @@ namespace ItemsViewer.Collection
         public IEnumerator GetEnumerator()
         {
             for (int i = 0; i < Count; i++)
+            {
                 yield return GetItem(i);
+            }
         }
 
         public int IndexOf(object value)
         {
             if (value is ViewItem item)
+            {
                 return item.Index;
+            }
+
             return -1; 
         }
 

@@ -1,11 +1,6 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
 using System.Windows.Input;
 
 namespace DataTable
@@ -43,7 +38,10 @@ namespace DataTable
                 box.LostFocus += _LostFocus;
                 box.SelectionChanged += Box_SelectionChanged;
                 for (int i = 0; i < values.Length; i++)
+                {
                     box.Items.Add(values[i]);
+                }
+
                 Child = box;
             }
             if (eTextBox.Template.FindName("PART_ContentHost", eTextBox) is ScrollViewer viewer)
@@ -86,13 +84,19 @@ namespace DataTable
         private void _LostFocus(object sender, RoutedEventArgs e)
         {
             if (!IsFocused && !eTextBox.IsFocused)
+            {
                 MyLostFocus?.Invoke(this, e);
+            }
         }
 
         private void OnPaste(object sender, DataObjectPastingEventArgs e)
         {
             bool isText = e.SourceDataObject.GetDataPresent(DataFormats.UnicodeText, true);
-            if (!isText || eTextBox == null) return;
+            if (!isText || eTextBox == null)
+            {
+                return;
+            }
+
             string text = e.SourceDataObject.GetData(DataFormats.UnicodeText) as string;
             string bt = eTextBox.Text;
             if (eTextBox.SelectionLength > 0)

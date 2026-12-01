@@ -1,9 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
-using System.ComponentModel;
 using System.Linq;
-using System.Collections.ObjectModel;
 using DataTable;
 using System.Threading;
 
@@ -49,21 +47,31 @@ namespace ItemsViewer.Collection
         private void AddEventBySource()
         {
             if (Source is INotifyCollectionChanged sCollectionChanged)
+            {
                 sCollectionChanged.CollectionChanged += CollectionChanged_CollectionChanged;
+            }
         }
 
         private void RemoveEventBySource()
         {
             if (Source is INotifyCollectionChanged sCollectionChanged)
+            {
                 sCollectionChanged.CollectionChanged -= CollectionChanged_CollectionChanged;
+            }
         }
 
         private void RemoveEventByItems()
         {
             if (InfoCollection != null)
+            {
                 for (int i = 0; i < InfoCollection.Count; i++)
+                {
                     if (InfoCollection[i] is INotifyCollectionChanged collectionChanged)
+                    {
                         collectionChanged.CollectionChanged -= CollectionChanged_CollectionChanged;
+                    }
+                }
+            }
         }
 
         public int CheckIndex(int index)
@@ -100,7 +108,11 @@ namespace ItemsViewer.Collection
 
         public List<UndoRedoManager.RemoveCommand> Remove(List<object> items, bool isUndoRedo)
         {
-            if (items == null || items.Count == 0) return null;
+            if (items == null || items.Count == 0)
+            {
+                return null;
+            }
+
             List<UndoRedoManager.RemoveCommand> commands = null;
             LockChange.Wait();
             RemoveEventByItems();
@@ -114,7 +126,11 @@ namespace ItemsViewer.Collection
 
         public void Insert(int index, List<object> items)
         {
-            if (items == null || items.Count == 0) return;
+            if (items == null || items.Count == 0)
+            {
+                return;
+            }
+
             LockChange.Wait();
             RemoveEventByItems();
             RemoveEventBySource();
@@ -143,26 +159,42 @@ namespace ItemsViewer.Collection
                     InfoCollection = new List<ViewItem>(count);
                     //сборка коллекции первого уровня
                     if (Sort.SortType == SortProperties.SortTypes.None && !Filter.Any)
+                    {
                         for (int i = 0; i < count; i++)
+                        {
                             CreateInfoCollection(SourceContainer[i], 1, null, true);
+                        }
+                    }
                     else
                     {
                         Tuple<object, CellInfo[]>[] items = new Tuple<object, CellInfo[]>[count];
                         for (int i = 0; i < count; i++)
+                        {
                             if (SourceContainer[i] is object obj && obj is ITableRow row && row.GetRowInfo() is CellInfo[] cells)
+                            {
                                 items[i] = new Tuple<object, CellInfo[]>(obj, cells);
+                            }
+                        }
                         //фильтрация коллекции первого уровня
                         //if (Filter.Any)
                         //    items = items.Where(x => Filter.IsVisibleRow(x.Item2, 1)).ToArray();
                         //сортировка коллекции первого уровня
                         if (Sort.SortType != SortProperties.SortTypes.None && Sort.Column >= 0)
+                        {
                             Array.Sort(items, 0, items.Length, Sort.GetComparer());
+                        }
+
                         for (int i = 0; i < items.Length; i++)
+                        {
                             CreateInfoCollection(items[i]?.Item1, 1, null, true);
+                        }
                     }
                 }
                 if (IsSelectable)
+                {
                     CreateSelectable();
+                }
+
                 GC.Collect();
             }
             LockChange.Release();
@@ -172,7 +204,9 @@ namespace ItemsViewer.Collection
         {
             IsSelectable = true;
             if (InfoCollection != null || Source == null)
+            {
                 return;
+            }
             else if (SourceItemsIsViewItem)
             {
                 int count = SourceContainer.Count;
@@ -189,13 +223,19 @@ namespace ItemsViewer.Collection
                 ClearInfoCollection();
                 InfoCollection = new List<ViewItem>(count);
                 for (int i = 0; i < count; i++)
+                {
                     InfoCollection.Add(new ViewItem { Index = i, Source = SourceContainer[i] });
+                }
             }
         }
 
         private void CreateInfoCollection(object item, byte level, IChildCollection parent, bool isAdd)
         {
-            if (item == null) return;
+            if (item == null)
+            {
+                return;
+            }
+
             if (isAdd)
             {
                 if (!Filter.Any || (item is ITableRow row && row.GetRowInfo() is CellInfo[] cells && Filter.IsVisibleRow(cells, level)))
@@ -213,25 +253,40 @@ namespace ItemsViewer.Collection
                 {
                     level++;
                     if (!Filter.Any && isAdd && collection is INotifyCollectionChanged collectionChanged)
+                    {
                         collectionChanged.CollectionChanged += CollectionChanged_CollectionChanged;
+                    }
                     //сборка коллекций последующих уровней
                     if (Sort.SortType == SortProperties.SortTypes.None && !Filter.Any)
+                    {
                         for (int i = 0; i < collection.Count; i++)
+                        {
                             CreateInfoCollection(collection[i], level, collection, isAdd && collection.Dropped);
+                        }
+                    }
                     else
                     {
                         Tuple<object, CellInfo[]>[] items = new Tuple<object, CellInfo[]>[collection.Count];
                         for (int i = 0; i < collection.Count; i++)
+                        {
                             if (collection[i] is object obj && obj is ITableRow row && row.GetRowInfo() is CellInfo[] cells)
+                            {
                                 items[i] = new Tuple<object, CellInfo[]>(obj, cells);
+                            }
+                        }
                         //фильтрация коллекций последующих уровней
                         //if (Filter.Any)
                         //    items = items.Where(x => Filter.IsVisibleRow(x.Item2, level)).ToArray();
                         //сортировка коллекций последующих уровней
                         if (Sort.SortType != SortProperties.SortTypes.None && Sort.Column >= 0)
+                        {
                             Array.Sort(items, 0, items.Length, Sort.GetComparer());
+                        }
+
                         for (int i = 0; i < items.Length; i++)
+                        {
                             CreateInfoCollection(items[i]?.Item1, level, collection, isAdd && collection.Dropped);
+                        }
                     }
                 }
             }
@@ -254,7 +309,10 @@ namespace ItemsViewer.Collection
             if (InfoCollection != null && InfoCollection.Any())
             {
                 foreach (ViewItem item in InfoCollection)
+                {
                     item.Source = null;
+                }
+
                 InfoCollection.Clear();
             }
         }

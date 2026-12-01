@@ -43,8 +43,10 @@ namespace DataTable
             Delete.Visibility = ParentTable != null && ParentTable.IsRemove ? Visibility.Visible : Visibility.Collapsed;
 
             if (Copy.Visibility == Visibility.Visible)
+            {
                 Paste.IsEnabled = (ParentTable.PasteOptions.PasteObject && Clipboard.GetData(typeof(ClipboardData).FullName) is ClipboardData data && data.GetObject(ParentTable?.ItemsCollection.SourceItemType, true) is List<object> items && items.Count > 0) ||
                     (ParentTable.PasteOptions.ParseText && Clipboard.GetDataObject()?.GetData(DataFormats.UnicodeText) is string str && !string.IsNullOrEmpty(str));
+            }
         }
     }
 }

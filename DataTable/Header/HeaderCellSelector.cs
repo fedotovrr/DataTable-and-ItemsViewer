@@ -3,7 +3,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Linq;
-using System;
 
 namespace DataTable.Header
 {
@@ -17,8 +16,13 @@ namespace DataTable.Header
             get
             {
                 if (index >= cells.Count)
+                {
                     for (int i = cells.Count; i <= index; i++)
+                    {
                         cells.Add(new HeaderCell(Parent, i));
+                    }
+                }
+
                 return index < 0 ? null : cells[index];
             }
         }

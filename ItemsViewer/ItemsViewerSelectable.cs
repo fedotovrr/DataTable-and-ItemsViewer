@@ -2,11 +2,9 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using DataTable;
 using ItemsViewer.Collection;
 
 namespace ItemsViewer
@@ -22,7 +20,11 @@ namespace ItemsViewer
 
         public event EventHandler<ViewItem> FocusItemChanged;
 
-        private int FocusIndex { get => FocusItem == null ? focusIndex : FocusItem.Index; set => focusIndex = value; }
+        private int FocusIndex
+        {
+            get => FocusItem == null ? focusIndex : FocusItem.Index; 
+            set => focusIndex = value;
+        }
 
         public ViewItem FocusItem
         {
@@ -55,7 +57,10 @@ namespace ItemsViewer
             set
             {
                 if (selectionMode == SelectionMode.Multiple && value == SelectionMode.Single)
+                {
                     UnselectAll();
+                }
+
                 selectionMode = value;
             }
         }
@@ -78,7 +83,9 @@ namespace ItemsViewer
             {
                 oldValue.Focused = false;
                 if (SelectionMode == SelectionMode.Single)
+                {
                     oldValue.Selected = false;
+                }
             }
             newIndex = InfoCollection.CheckIndex(newIndex);
             if (newIndex < 0)
@@ -88,18 +95,27 @@ namespace ItemsViewer
                 return;
             }
             ViewItem newValue = InfoCollection.GetViewItem(newIndex);
-            if (newValue == null) return;
-            
+            if (newValue == null)
+            {
+                return;
+            }
+
             FocusIndex = newValue.Index;
             newValue.Focused = true;
             if (SelectionMode == SelectionMode.Single)
+            {
                 newValue.Selected = true;
+            }
             else if (SelectionMode == SelectionMode.Multiple)
+            {
                 newValue.Selected = !newValue.Selected;
+            }
             else if (SelectionMode == SelectionMode.Extended)
             {
                 if (mode == 0 || mode == 1)
+                {
                     ShiftFocusIndex = newValue.Index;
+                }
 
                 if (mode == 0)
                 {
@@ -107,9 +123,13 @@ namespace ItemsViewer
                     newValue.Selected = true;
                 }
                 else if (mode == 1)
+                {
                     newValue.Selected = !newValue.Selected;
+                }
                 else if ((mode == 2 || mode == 4) && InfoCollection.GetViewItemOrDefault(ShiftFocusIndex) is ViewItem shiftItem)
+                {
                     SelectRange(shiftItem.Index, newValue.Index);
+                }
             }
             ScrollIntoView(newValue);
             FocusItem = newValue;
@@ -118,28 +138,45 @@ namespace ItemsViewer
         internal override void Item_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(ViewItem.Focused) || e.PropertyName == nameof(ViewItem.Selected))
+            {
                 return;
+            }
             else if (e.PropertyName == nameof(IChildCollection.Dropped) && sender is ViewItem item)
+            {
                 RefreshFocus(item.Index, 0);
+            }
+
             base.Item_PropertyChanged(sender, e);
         }
 
         internal override void Child_MouseDown(object sender, MouseButtonEventArgs e)
         {
-            if (e.ChangedButton != MouseButton.Left) return;
+            if (e.ChangedButton != MouseButton.Left)
+            {
+                return;
+            }
+
             int typeSelect = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control ? 1 : (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift ? 2 : 0;
             ViewItem item = ((FrameworkElement)sender).DataContext as ViewItem;
             if (item != null && (!item.Selected || typeSelect == 1 || typeSelect == 2))
+            {
                 RefreshFocus(item.Index, typeSelect);
+            }
         }
 
         internal override void Child_MouseUp(object sender, MouseButtonEventArgs e)
         {
-            if (e.ChangedButton != MouseButton.Left) return;
+            if (e.ChangedButton != MouseButton.Left)
+            {
+                return;
+            }
+
             int typeSelect = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control ? 1 : (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift ? 2 : 0;
             ViewItem item = ((FrameworkElement)sender).DataContext as ViewItem;
             if (item != null && item.Selected && typeSelect == 0)
+            {
                 RefreshFocus(item.Index, typeSelect);
+            }
         }
 
         public void SetKeyDown(KeyEventArgs e) => OnKeyDown(e);
@@ -153,15 +190,25 @@ namespace ItemsViewer
             {
                 case Key.A:
                     if (mode == 3 && SelectionMode == SelectionMode.Extended)
+                    {
                         SelectAll();
+                    }
                     else
+                    {
                         handled = false;
+                    }
+
                     break;
                 case Key.Space:
                     if (SelectionMode == SelectionMode.Multiple || SelectionMode == SelectionMode.Extended)
+                    {
                         RefreshFocus(FocusIndex, (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift ? 2 : 1);
+                    }
                     else
+                    {
                         handled = false;
+                    }
+
                     break;
                 case Key.Up:
                     RefreshFocus(FocusIndex + (Reverse ? 1 : - 1), mode);
@@ -171,15 +218,25 @@ namespace ItemsViewer
                     break;
                 case Key.PageUp:
                     if (FocusItem is IChildCollection col1)
+                    {
                         col1.Dropped = false;
+                    }
                     else
+                    {
                         handled = false;
+                    }
+
                     break;
                 case Key.PageDown:
                     if (FocusItem is IChildCollection col2)
+                    {
                         col2.Dropped = true;
+                    }
                     else
+                    {
                         handled = false;
+                    }
+
                     break;
                 case Key.Home:
                     RefreshFocus(Reverse ? InfoCollection.Count - 1 : 0, mode);
@@ -192,25 +249,37 @@ namespace ItemsViewer
                     break;
             }
             if (handled)
+            {
                 e.Handled = true;
+            }
             else
+            {
                 base.OnKeyDown(e);
+            }
         }
 
         private void SelectAll()
         {
             int count = InfoCollection.Count;
             for (int i = 0; i < count; i++)
+            {
                 if (InfoCollection.GetViewItem(i) is ViewItem item)
+                {
                     item.Selected = true;
+                }
+            }
         }
 
         private void UnselectAll()
         {
             int count = InfoCollection.Count;
             for (int i = 0; i < count; i++)
+            {
                 if (InfoCollection.GetViewItem(i) is ViewItem item)
+                {
                     item.Selected = false;
+                }
+            }
         }
 
         private void SelectRange(int startIndex, int endIndex)
@@ -223,8 +292,12 @@ namespace ItemsViewer
                 endIndex = t;
             }
             for (int i = startIndex; i <= endIndex; i++)
+            {
                 if (InfoCollection.GetViewItem(i) is ViewItem item)
+                {
                     item.Selected = true;
+                }
+            }
         }
 
         public List<T> GetSelectList<T>() => GetSelectList().Select(x => (T)x.Source).ToList();
@@ -235,9 +308,16 @@ namespace ItemsViewer
         {
             List<ViewItem> ret = new List<ViewItem>();
             if (ItemsCollection != null)
+            {
                 for (int i = 0; i < InfoCollection.Count; i++)
+                {
                     if (InfoCollection.GetViewItem(i) is ViewItem item && item.Selected)
+                    {
                         ret.Add(item);
+                    }
+                }
+            }
+
             return ret;
         }
 
@@ -246,24 +326,41 @@ namespace ItemsViewer
             level = int.MaxValue;
             List<ViewItem> ret = new List<ViewItem>();
             if (ItemsCollection != null)
+            {
                 if (ItemsCollection.SourceItemsIsIChildCollection)
                 {
                     for (int i = 0; i < InfoCollection.Count; i++)
+                    {
                         if (InfoCollection.GetViewItem(i) is ViewItem item && InfoCollection.GetItem(i) is IChildCollection collection && item.Selected && collection.DropLevel < level)
+                        {
                             level = collection.DropLevel;
+                        }
+                    }
+
                     for (int i = 0; i < InfoCollection.Count; i++)
+                    {
                         if (InfoCollection.GetViewItem(i) is ViewItem item && InfoCollection.GetItem(i) is IChildCollection collection && item.Selected && collection.DropLevel == level)
+                        {
                             ret.Add(item);
+                        }
+                    }
                 }
                 else
+                {
                     ret = GetSelectList();
+                }
+            }
+
             return ret;
         }
 
         public void Select(IEnumerable<object> items)
         {
             if (items == null)
+            {
                 return;
+            }
+
             int count = ItemsCollection.Count;
             bool focus = false;
             for (int i = 0; i < count; i++)
@@ -272,6 +369,7 @@ namespace ItemsViewer
                 object cItem = vItem.Source;
                 IChildCollection vCollection = cItem as IChildCollection;
                 foreach (object sItem in items)
+                {
                     if (sItem == cItem)
                     {
                         if (!focus)
@@ -281,13 +379,24 @@ namespace ItemsViewer
                         }
                         vItem.Selected = true;
                         if (vCollection != null)
+                        {
                             for (int j = i + 1; j < count; j++)
+                            {
                                 if (ItemsCollection.GetViewItem(i) is ViewItem item && item is IChildCollection collection)
+                                {
                                     if (collection.DropLevel > vCollection.DropLevel)
+                                    {
                                         item.Selected = true;
+                                    }
                                     else
+                                    {
                                         break;
+                                    }
+                                }
+                            }
+                        }
                     }
+                }
             }
         }
     }
