@@ -65,10 +65,14 @@ namespace DataTable.Header
             //иконка фильтра
             Path filterIcon = new Path() { Margin = new Thickness(3, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Data = Geometry.Parse("M 0,0 14,0 9,5 9,12 5,10 5,5"), ToolTip = cn == "ru-RU" ? "Визуальный фильтр" : "Visual filter" };
             //filterIcon.SetBinding(Path.FillProperty, new Binding(nameof(FilterManager.Columns)) { Converter = new FilterBrushConverter(Parent, column), Source = Parent.ItemsCollection?.Filter });
-            filterIcon.SetBinding(Path.FillProperty, new MultiBinding() { Converter = new FilterBrushConverter(column), Bindings = {
+            filterIcon.SetBinding(Path.FillProperty, new MultiBinding()
+            {
+                Converter = new FilterBrushConverter(column),
+                Bindings = {
                     new Binding(nameof(Table.IconColor)) { Source = Parent },
                     new Binding(nameof(Table.EnabledIconColor)) { Source = Parent },
-                    new Binding(nameof(FilterManager.Columns)) { Source = Parent.ItemsCollection?.Filter }, } });
+                    new Binding(nameof(FilterManager.Columns)) { Source = Parent.ItemsCollection?.Filter }, }
+            });
 
             Border filterBorder = new Border() { Width = 20, Background = new SolidColorBrush(new Color()), Cursor = Cursors.Hand };
             filterBorder.SetBinding(Path.VisibilityProperty, new Binding(nameof(Table.TryFilter)) { Converter = new BooleanToVisibilityConverter(), Source = Parent });
@@ -235,7 +239,7 @@ namespace DataTable.Header
 
         private void AddValue_Click(object sender, RoutedEventArgs e)
         {
-            if (newFilterText.Text is string av && !String.IsNullOrWhiteSpace(av))
+            if (newFilterText.Text is string av && !string.IsNullOrWhiteSpace(av))
             {
                 FilterItem ni = new FilterItem(newFilterText.Text, Column, isReg.IsChecked.Value);
                 if (Parent.ItemsCollection.Filter.Add(ni))

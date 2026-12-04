@@ -20,7 +20,7 @@ namespace DataTable
         public string OldText;
 
         public EditBox(CellInfo info, string[] values)
-        {         
+        {
             if (values == null || values.Length == 0)
             {
                 eTextBox = new TextBox();

@@ -143,7 +143,7 @@ namespace ItemsViewer
 
         public object ItemsSource
         {
-            get => ItemsCollection?.Source; 
+            get => ItemsCollection?.Source;
             set => SetValue(ItemsSourceProperty, value);
         }
 
@@ -429,7 +429,7 @@ namespace ItemsViewer
             {
                 if (ItemsCollection == null)
                 {
-                    ItemsPanel.Children.Clear(); 
+                    ItemsPanel.Children.Clear();
                     return;
                 }
                 if (typeLoad == 0)
@@ -537,7 +537,7 @@ namespace ItemsViewer
                 }
 
                 //Обновление вертикального скрулла
-                sizeViewTopChild = Double.IsNaN(sizeViewTopChild) || Double.IsInfinity(sizeViewTopChild) ? 0 : sizeViewTopChild;
+                sizeViewTopChild = double.IsNaN(sizeViewTopChild) || double.IsInfinity(sizeViewTopChild) ? 0 : sizeViewTopChild;
                 ScrollViewCount = ViewCount;
                 if (PanelOffset <= 0)
                 {
@@ -565,7 +565,7 @@ namespace ItemsViewer
                 if (sb.Track != null && sb.Track.ActualHeight > 0)
                 {
                     double ThumbH = ScrollViewCount / (double)CollectionCount * sb.Track.ActualHeight;
-                    if (Double.IsNaN(ThumbH) || Double.IsInfinity(ThumbH))
+                    if (double.IsNaN(ThumbH) || double.IsInfinity(ThumbH))
                     {
                         ThumbH = 0;
                     }
@@ -607,7 +607,7 @@ namespace ItemsViewer
                         ItemsPanel.Children.RemoveAt(ItemsPanel.Children.Count - 1);
                         ItemsPanel.Children.Insert(0, itemControl);
                     }
-                    else 
+                    else
                     {
                         itemControl = CreateChild();
                         ItemsPanel.Children.Insert(0, itemControl);

@@ -22,7 +22,7 @@ namespace ItemsViewer.Collection
         public ColumnGetter Columns { get; private set; }
 
         public bool Any => Filters.Count > 0;
-        
+
         internal FilterManager(ViewCollection source)
         {
             Source = source;
@@ -40,7 +40,7 @@ namespace ItemsViewer.Collection
             {
                 foreach (FilterItem x in Filters.Where(x => x.IsChecked && x.Column == i))
                 {
-                    if (!( x.IsReg ? Regex.IsMatch(cells[x.Column].Value ?? "", x.Value ?? "") : Contains(cells[x.Column].Value, x.Value) ))
+                    if (!(x.IsReg ? Regex.IsMatch(cells[x.Column].Value ?? "", x.Value ?? "") : Contains(cells[x.Column].Value, x.Value)))
                     {
                         return false;
                     }
@@ -52,12 +52,12 @@ namespace ItemsViewer.Collection
 
         private bool Contains(string source, string value)
         {
-            if (String.IsNullOrEmpty(source) && String.IsNullOrEmpty(value))
+            if (string.IsNullOrEmpty(source) && string.IsNullOrEmpty(value))
             {
                 return true;
             }
 
-            if (String.IsNullOrEmpty(source) || String.IsNullOrEmpty(value))
+            if (string.IsNullOrEmpty(source) || string.IsNullOrEmpty(value))
             {
                 return false;
             }

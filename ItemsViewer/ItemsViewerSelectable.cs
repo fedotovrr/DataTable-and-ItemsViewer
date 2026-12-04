@@ -22,7 +22,7 @@ namespace ItemsViewer
 
         private int FocusIndex
         {
-            get => FocusItem == null ? focusIndex : FocusItem.Index; 
+            get => FocusItem == null ? focusIndex : FocusItem.Index;
             set => focusIndex = value;
         }
 
@@ -211,10 +211,10 @@ namespace ItemsViewer
 
                     break;
                 case Key.Up:
-                    RefreshFocus(FocusIndex + (Reverse ? 1 : - 1), mode);
+                    RefreshFocus(FocusIndex + (Reverse ? 1 : -1), mode);
                     break;
                 case Key.Down:
-                    RefreshFocus(FocusIndex + (Reverse ? - 1 : 1), mode);
+                    RefreshFocus(FocusIndex + (Reverse ? -1 : 1), mode);
                     break;
                 case Key.PageUp:
                     if (FocusItem is IChildCollection col1)

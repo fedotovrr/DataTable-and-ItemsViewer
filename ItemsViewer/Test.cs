@@ -23,7 +23,7 @@ namespace ItemsViewer
 
         public DataTemplate ItemTemplate
         {
-            get => _ItemsControl.ItemTemplate; 
+            get => _ItemsControl.ItemTemplate;
             set => _ItemsControl.ItemTemplate = value;
         }
 

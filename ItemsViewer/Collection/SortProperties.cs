@@ -92,12 +92,12 @@ namespace ItemsViewer.Collection
             {
                 CellInfo[] xa = ((Tuple<object, CellInfo[]>)x).Item2;
                 CellInfo[] ya = ((Tuple<object, CellInfo[]>)y).Item2;
-                if (xa != null && (Column >= xa.Length || String.IsNullOrEmpty(xa[Column].Value)))
+                if (xa != null && (Column >= xa.Length || string.IsNullOrEmpty(xa[Column].Value)))
                 {
                     xa = null;
                 }
 
-                if (ya != null && (Column >= ya.Length || String.IsNullOrEmpty(ya[Column].Value)))
+                if (ya != null && (Column >= ya.Length || string.IsNullOrEmpty(ya[Column].Value)))
                 {
                     ya = null;
                 }
@@ -105,7 +105,7 @@ namespace ItemsViewer.Collection
                 int r = 0;
                 if (xa != null && ya != null)
                 {
-                    if (Double.TryParse(xa[Column].Value, out double xdv) && Double.TryParse(ya[Column].Value, out double ydv))
+                    if (double.TryParse(xa[Column].Value, out double xdv) && double.TryParse(ya[Column].Value, out double ydv))
                     {
                         r = xdv == ydv ? 0 : xdv > ydv ? 1 : -1;
                     }

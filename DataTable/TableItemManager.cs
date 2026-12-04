@@ -31,7 +31,7 @@ namespace DataTable
 
         public Func<ContextMenu> ItemContextMenu = new Func<ContextMenu>(() => new RowMenu());
 
-        public Func<string[], List<object>> FilesToItemConverter = new Func<string[], List<object>>((x) => x.Select(y => (object)y).ToList() );
+        public Func<string[], List<object>> FilesToItemConverter = new Func<string[], List<object>>((x) => x.Select(y => (object)y).ToList());
 
 
         private void ItemManagerOnKeyDown(KeyEventArgs e)
@@ -45,7 +45,7 @@ namespace DataTable
             Key key = e.Key;
             if ((e.KeyboardDevice.Modifiers & ModifierKeys.Alt) == ModifierKeys.Alt && (int)e.SystemKey - 34 is int pl && (pl >= 1 && pl <= 9))
             {
-                if (IsCreateNewItems && ItemsSource != null && FocusItem is IChildCollection c && c.DropLevel is byte l && 
+                if (IsCreateNewItems && ItemsSource != null && FocusItem is IChildCollection c && c.DropLevel is byte l &&
                     (pl == l || pl - 1 == l) && ItemsCollection.GetLevelType(pl) is Type t && t.GetInterface(typeof(ITableRow).FullName) != null)
                 {
                     InsertItems(null, new List<object>() { Activator.CreateInstance(t) }, pl, FocusItem);
@@ -273,7 +273,7 @@ namespace DataTable
                     for (int j = 0; j < cells.Length; j++)
                     {
                         string val = cells[j].Value;
-                        if (String.IsNullOrEmpty(val))
+                        if (string.IsNullOrEmpty(val))
                         {
                             val = " ";
                         }
@@ -312,7 +312,7 @@ namespace DataTable
             if (PasteOptions.ParseText)
             {
                 string str = Clipboard.GetDataObject()?.GetData(DataFormats.UnicodeText) as string;
-                if (String.IsNullOrEmpty(str))
+                if (string.IsNullOrEmpty(str))
                 {
                     return;
                 }
@@ -332,7 +332,7 @@ namespace DataTable
                     {
                         if (tableArr[i].Length > 0)
                         {
-                            if (Int32.TryParse(tableArr[i][0], out int droplevel) && droplevel >= 0)
+                            if (int.TryParse(tableArr[i][0], out int droplevel) && droplevel >= 0)
                             {
                                 dropLevels[i] = droplevel;
                             }

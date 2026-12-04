@@ -34,7 +34,7 @@ namespace ItemsViewer
         [XmlIgnore]
         public int Index
         {
-            get => index; 
+            get => index;
             internal set => index = value;
         }
 
@@ -67,7 +67,7 @@ namespace ItemsViewer
         [XmlIgnore]
         public object Source
         {
-            get => source == null ? this : source; 
+            get => source == null ? this : source;
             internal set => source = value;
         }
 
@@ -88,7 +88,7 @@ namespace ItemsViewer
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
 
-        public bool ValueFloatingSetter(ref double obj, double value, [CallerMemberName] string property = "", double tolerance = Double.Epsilon)
+        public bool ValueFloatingSetter(ref double obj, double value, [CallerMemberName] string property = "", double tolerance = double.Epsilon)
         {
             if (Math.Abs(obj - value) > tolerance)
             {

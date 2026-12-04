@@ -33,8 +33,8 @@ namespace ItemsViewer.Collection
             {
                 if (value is T obj)
                 {
-                    object old = Source[index]; 
-                    Source[index] = obj; 
+                    object old = Source[index];
+                    Source[index] = obj;
                     CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Replace, obj, old));
                 }
             }
@@ -47,8 +47,8 @@ namespace ItemsViewer.Collection
             {
                 if (value is T obj)
                 {
-                    object old = Source[index]; 
-                    Source[index] = obj; 
+                    object old = Source[index];
+                    Source[index] = obj;
                     CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Replace, obj, old));
                 }
             }

@@ -94,9 +94,9 @@ namespace ItemsViewer.Collection
         public ViewItem GetViewItem(int index)
         {
             LockChange.Wait();
-            ViewItem r = InfoCollection == null ? 
-                    (index >= 0 && index < SourceContainer.Count ? SourceContainer[index] as ViewItem : null) : 
-                    (index >= 0 && index < InfoCollection.Count ?  InfoCollection[index] : null);
+            ViewItem r = InfoCollection == null ?
+                    (index >= 0 && index < SourceContainer.Count ? SourceContainer[index] as ViewItem : null) :
+                    (index >= 0 && index < InfoCollection.Count ? InfoCollection[index] : null);
             LockChange.Release();
             return r;
         }

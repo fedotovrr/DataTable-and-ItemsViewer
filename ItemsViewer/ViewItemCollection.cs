@@ -28,14 +28,14 @@ namespace ItemsViewer
         [XmlIgnore]
         public byte DropLevel
         {
-            get => dropLevel; 
+            get => dropLevel;
             set => dropLevel = value;
         }
 
         [XmlIgnore]
         public bool Dropped
         {
-            get => dropped; 
+            get => dropped;
             set => ValueSetter(ref dropped, value);
         }
 
@@ -52,8 +52,8 @@ namespace ItemsViewer
         private ObservableCollection<T> children;
 
         [XmlIgnore]
-        public virtual ObservableCollection<T> Children 
-        { 
+        public virtual ObservableCollection<T> Children
+        {
             get => children ?? (children = new ObservableCollection<T>());
             set => children = value;
         }

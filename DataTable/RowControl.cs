@@ -29,11 +29,11 @@ namespace DataTable
             }
         }
 
-        private Grid RowGrid = new Grid() { Margin = new Thickness(1,0,0,0) };
+        private Grid RowGrid = new Grid() { Margin = new Thickness(1, 0, 0, 0) };
         private Border SelectBorder = new Border() { Visibility = Visibility.Collapsed };
         private Border DropOverBorder = new Border() { Visibility = Visibility.Collapsed };
         private Border FocusBorder = new Border() { BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 1, 1), Visibility = Visibility.Collapsed };
-        private ToggleButton DroppedMarker = new ToggleButton() { Width = 9, Height = 9, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, VerticalContentAlignment = VerticalAlignment.Top, HorizontalContentAlignment = HorizontalAlignment.Left, Margin = new Thickness(3,6,3,3), Focusable = false, BorderThickness = new Thickness(0), Padding = new Thickness(0) };
+        private ToggleButton DroppedMarker = new ToggleButton() { Width = 9, Height = 9, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, VerticalContentAlignment = VerticalAlignment.Top, HorizontalContentAlignment = HorizontalAlignment.Left, Margin = new Thickness(3, 6, 3, 3), Focusable = false, BorderThickness = new Thickness(0), Padding = new Thickness(0) };
         internal Table ParentTable;
         private object _DataContext;
 
@@ -61,7 +61,7 @@ namespace DataTable
         {
             Background = new SolidColorBrush(new Color { A = 0, R = 0, G = 0, B = 0 });
             AllowDrop = true;
-            
+
             DataContextChanged += TableItem_DataContextChanged;
             MouseMove += TableItem_MouseMove;
             DragOver += TableItem_DragOver;
@@ -78,7 +78,7 @@ namespace DataTable
             Path p1 = new Path() { Data = Geometry.Parse("M 1,4.5 8,4.5"), Stroke = Brushes.Black };
             Path p2 = new Path() { Data = Geometry.Parse("M 4.5,1 4.5,8"), Stroke = Brushes.Black };
             p2.SetBinding(Path.VisibilityProperty, new Binding(nameof(IChildCollection.Dropped)) { Converter = BVCI });
-            DroppedMarker.Content = new Grid() { Children = { p1, p2} };
+            DroppedMarker.Content = new Grid() { Children = { p1, p2 } };
             Grid.SetColumnSpan(FocusBorder, 2);
             Cells = new CellSelector(this);
         }
@@ -249,7 +249,14 @@ namespace DataTable
         {
             if (Dispatcher.Thread != Thread.CurrentThread)
             {
-                try { Dispatcher.Invoke(new Action(() => { Refresh(); })); } catch (Exception) { }
+                try
+                {
+                    Dispatcher.Invoke(Refresh);
+                }
+                catch (Exception)
+                {
+
+                }
                 return;
             }
             if (ParentTable == null)
@@ -305,7 +312,7 @@ namespace DataTable
                         Grid newCell = new Grid() { Background = new SolidColorBrush(new Color { A = 0, R = 0, G = 0, B = 0 }), AllowDrop = true };
                         Grid container = new Grid();
                         Border border = new Border() { BorderThickness = new Thickness(1), Margin = new Thickness(-1, -1, 0, 0) };
-                        TextBlock textBlock = new TextBlock() { TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(3,1,3,4) };
+                        TextBlock textBlock = new TextBlock() { TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(3, 1, 3, 4) };
                         Grid.SetColumn(newCell, i);
                         container.Children.Add(textBlock);
                         newCell.Children.Add(border);

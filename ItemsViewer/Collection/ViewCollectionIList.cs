@@ -51,7 +51,7 @@ namespace ItemsViewer.Collection
                 return item.Index;
             }
 
-            return -1; 
+            return -1;
         }
 
         public void Insert(int index, object value)

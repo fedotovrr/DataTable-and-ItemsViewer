@@ -54,17 +54,17 @@ namespace DataTable
 
         public bool IsCreateNewItems = true;
 
-        public bool IsNoneColumn 
-        { 
-            get => isNoneColumn; 
-            set 
+        public bool IsNoneColumn
+        {
+            get => isNoneColumn;
+            set
             {
                 if (isNoneColumn != value)
                 {
                     isNoneColumn = value;
                     HeaderContainer.Visibility = isNoneColumn ? Visibility.Collapsed : Visibility.Visible;
                     Refresh();
-                    NotifyPropertyChanged(); 
+                    NotifyPropertyChanged();
                 }
             }
         }

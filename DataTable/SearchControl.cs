@@ -48,7 +48,7 @@ namespace DataTable
             BorderThickness = new Thickness(1);
             BorderBrush = Brushes.Gray;
             Background = Brushes.LightGray;
-            Margin = new Thickness(0,-1,0,0);
+            Margin = new Thickness(0, -1, 0, 0);
 
             Grid grid = new Grid();
             Child = grid;
@@ -85,10 +85,10 @@ namespace DataTable
             g2.SetBinding(GridSplitter.IsEnabledProperty, new Binding(nameof(IsSearch)) { Source = this });
             g2.ColumnDefinitions.Add(new ColumnDefinition() { MaxWidth = 45 });
             g2.ColumnDefinitions.Add(new ColumnDefinition());
-            g2.ColumnDefinitions.Add(new ColumnDefinition(){ MaxWidth = 80 });
+            g2.ColumnDefinitions.Add(new ColumnDefinition() { MaxWidth = 80 });
             TextBlock pt = new TextBlock() { Text = cn == "ru-RU" ? "Поиск" : "Search" };
             SearchText = new TextBox();
-            Button pb = new Button() { Content = cn == "ru-RU" ? "Найти" : "Find", Margin = new Thickness(5,0,0,0) };
+            Button pb = new Button() { Content = cn == "ru-RU" ? "Найти" : "Find", Margin = new Thickness(5, 0, 0, 0) };
             pb.Click += SearchButton_Click;
             Grid.SetColumn(SearchText, 1);
             Grid.SetColumn(pb, 2);
@@ -216,7 +216,7 @@ namespace DataTable
             int iCount = table.ItemsCollection.Count;
             bool reg = Reg.IsChecked.Value;
             string sValue = reg ? SearchText.Text : SearchText.Text.ToLower();
-            if (iCount == 0 || String.IsNullOrEmpty(sValue))
+            if (iCount == 0 || string.IsNullOrEmpty(sValue))
             {
                 return;
             }
@@ -279,7 +279,7 @@ namespace DataTable
             bool reg = Reg.IsChecked.Value;
             string sValue = reg ? SearchText.Text : SearchText.Text.ToLower();
             string rValue = ReplaceText.Text;
-            if (iCount == 0 || String.IsNullOrEmpty(sValue))
+            if (iCount == 0 || string.IsNullOrEmpty(sValue))
             {
                 return;
             }
@@ -312,7 +312,7 @@ namespace DataTable
         private static string ReplaceIgnoreCase(string input, string pattern, string replacement)
         {
 
-            if (String.IsNullOrEmpty(input) || String.IsNullOrEmpty(pattern))
+            if (string.IsNullOrEmpty(input) || string.IsNullOrEmpty(pattern))
             {
                 return input;
             }

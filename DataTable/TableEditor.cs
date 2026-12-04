@@ -274,7 +274,7 @@ namespace DataTable
             {
                 for (int i = input.Length - 1; i >= 0; i--)
                 {
-                    if (!char.IsDigit(input[i]) || i == 0) 
+                    if (!char.IsDigit(input[i]) || i == 0)
                     {
                         if (!char.IsDigit(input[i]))
                         {

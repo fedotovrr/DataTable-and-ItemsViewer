@@ -28,10 +28,10 @@ namespace DataTable
             Items.Add(Copy);
             Items.Add(Paste);
             Items.Add(Delete);
-            Cut.Click += (sender, e) => { ParentTable?.Cut(); };
-            Copy.Click += (sender, e) => { ParentTable?.Copy(); };
-            Paste.Click += (sender, e) => { ParentTable?.Paste(); };
-            Delete.Click += (sender, e) => { ParentTable?.Remove(ParentTable.IsUndoRedo, false); };
+            Cut.Click += (sender, e) => ParentTable?.Cut();
+            Copy.Click += (sender, e) => ParentTable?.Copy();
+            Paste.Click += (sender, e) => ParentTable?.Paste();
+            Delete.Click += (sender, e) => ParentTable?.Remove(ParentTable.IsUndoRedo, false);
             Opened += ContextMenu_Opened;
         }
 

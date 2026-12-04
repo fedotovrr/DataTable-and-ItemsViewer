@@ -181,7 +181,6 @@ namespace DataTable
         /// <summary>
         /// Регистрация новой команды
         /// </summary>
-        /// <param name="command"></param>
         public void RegistredNewCommand(object command)
         {
             if (command is List<ReadCommand> || command is List<RemoveCommand> || command is MoveCommand)

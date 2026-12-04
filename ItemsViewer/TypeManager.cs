@@ -7,7 +7,7 @@ namespace ItemsViewer
 {
     internal static class TypeManager
     {
-        public static Type GetElementType(Type seqType) => FindIEnumerable(seqType)?.GetGenericArguments()[0]; 
+        public static Type GetElementType(Type seqType) => FindIEnumerable(seqType)?.GetGenericArguments()[0];
 
         public static Type GetElementType(Type type0, int level)
         {

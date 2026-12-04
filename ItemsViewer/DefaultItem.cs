@@ -9,14 +9,14 @@ namespace ItemsViewer
     {
         public DefaultItem()
         {
-            Background = new SolidColorBrush(new Color { A = 0, R = 0, G = 0, B = 0  });
+            Background = new SolidColorBrush(new Color { A = 0, R = 0, G = 0, B = 0 });
 
             ContentPresenter contentPresenter = new ContentPresenter();
             TextBlock textBlock = new TextBlock();
 
             Children.Add(contentPresenter);
             contentPresenter.Content = textBlock;
-            
+
             Binding c = new Binding();
             textBlock.SetBinding(TextBlock.TextProperty, c);
         }
