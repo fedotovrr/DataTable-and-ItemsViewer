@@ -74,7 +74,7 @@ namespace ItemsViewer
 
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void NotifyPropertyChanged(params string[] properties)
+        protected void NotifyPropertyChanged(params string[] properties)
         {
             for (int i = 0; i < properties.Length; i++)
             {
@@ -83,12 +83,12 @@ namespace ItemsViewer
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public virtual void NotifyPropertyChanged([CallerMemberName] string propertyName = "")
+        protected virtual void NotifyPropertyChanged([CallerMemberName] string propertyName = "")
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
 
-        public bool ValueFloatingSetter(ref double obj, double value, [CallerMemberName] string property = "", double tolerance = double.Epsilon)
+        protected bool ValueFloatingSetter(ref double obj, double value, [CallerMemberName] string property = "", double tolerance = double.Epsilon)
         {
             if (Math.Abs(obj - value) > tolerance)
             {
@@ -99,7 +99,7 @@ namespace ItemsViewer
             return false;
         }
 
-        public bool ValueFloatingSetter(ref float obj, float value, [CallerMemberName] string property = "", float tolerance = float.Epsilon)
+        protected bool ValueFloatingSetter(ref float obj, float value, [CallerMemberName] string property = "", float tolerance = float.Epsilon)
         {
             if (Math.Abs(obj - value) > tolerance)
             {
@@ -110,7 +110,7 @@ namespace ItemsViewer
             return false;
         }
 
-        public bool ValueSetter<T>(ref T obj, T value, [CallerMemberName] string property = "")
+        protected bool ValueSetter<T>(ref T obj, T value, [CallerMemberName] string property = "")
         {
             if (!EqualityComparer<T>.Default.Equals(obj, value))
             {
@@ -121,7 +121,7 @@ namespace ItemsViewer
             return false;
         }
 
-        public bool ValueSetter<T>(ref T obj, T value, [CallerMemberName] string property = "", params string[] dependencies)
+        protected bool ValueSetter<T>(ref T obj, T value, [CallerMemberName] string property = "", params string[] dependencies)
         {
             if (!EqualityComparer<T>.Default.Equals(obj, value))
             {
