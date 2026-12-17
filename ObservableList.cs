@@ -21,7 +21,7 @@ namespace ItemsViewer.Collection
             {
                 if (value is T obj)
                 {
-                    object old = Source[index]; Source[index] = obj; CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Replace, obj, old));
+                    object old = Source[index]; Source[index] = obj; OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Replace, obj, old));
                 }
             }
         }
@@ -35,7 +35,7 @@ namespace ItemsViewer.Collection
                 {
                     object old = Source[index];
                     Source[index] = obj;
-                    CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Replace, obj, old));
+                    OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Replace, obj, old));
                 }
             }
         }
@@ -49,7 +49,7 @@ namespace ItemsViewer.Collection
                 {
                     object old = Source[index];
                     Source[index] = obj;
-                    CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Replace, obj, old));
+                    OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Replace, obj, old));
                 }
             }
         }
@@ -67,9 +67,21 @@ namespace ItemsViewer.Collection
         public bool IsSynchronized => ((IList)Source).IsSynchronized;
 
 
-        public ObservableList() { }
+        public ObservableList()
+        {
 
-        public ObservableList(IEnumerable<T> collection) => Source.AddRange(collection);
+        }
+
+        public ObservableList(IEnumerable<T> collection)
+        {
+            Source.AddRange(collection);
+        }
+
+        protected virtual void OnCollectionChanged(NotifyCollectionChangedEventArgs e)
+        {
+            CollectionChanged?.Invoke(this, e);
+        }
+
 
         public void AddRange(IEnumerable<T> collection)
         {
@@ -80,7 +92,7 @@ namespace ItemsViewer.Collection
 
             List<T> c = collection.ToList();
             Source.AddRange(c);
-            CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, c));
+            OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, c));
         }
 
         public void AddRange(IEnumerable collection)
@@ -96,7 +108,7 @@ namespace ItemsViewer.Collection
 
             if (c.Count > 0)
             {
-                CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, c));
+                OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, c));
             }
         }
 
@@ -104,23 +116,23 @@ namespace ItemsViewer.Collection
         {
             List<T> c = collection.ToList();
             Source.InsertRange(index, c);
-            CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, c));
+            OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, c));
         }
 
         public void RemoveRange(IEnumerable<T> collection)
         {
-            List<T> change = new List<T>();
+            List<T> с = new List<T>();
             foreach (T item in collection)
             {
                 if (Source.Remove(item))
                 {
-                    change.Add(item);
+                    с.Add(item);
                 }
             }
 
-            if (change.Count > 0)
+            if (с.Count > 0)
             {
-                CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Remove, (IList)change));
+                OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Remove, (IList)с));
             }
         }
 
@@ -129,17 +141,23 @@ namespace ItemsViewer.Collection
             int r = ((IList)Source).Add(value);
             if (r > -1)
             {
-                CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, value));
+                OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, value));
             }
 
             return r;
         }
 
-        public void Clear()
+        protected virtual void ClearItems()
         {
             Source.Clear();
-            CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+            OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
         }
+
+        public void Clear()
+        {
+            ClearItems();
+        }
+
 
         public bool Contains(object value) => ((IList)Source).Contains(value);
 
@@ -158,20 +176,20 @@ namespace ItemsViewer.Collection
         public void Insert(int index, object value)
         {
             ((IList)Source).Insert(index, value);
-            CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, value));
+            OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, value));
         }
 
         public void Remove(object value)
         {
             ((IList)Source).Remove(value);
-            CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Remove, value));
+            OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Remove, value));
         }
 
         public void RemoveAt(int index)
         {
             object value = Source[index];
             Source.RemoveAt(index);
-            CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Remove, value));
+            OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Remove, value));
         }
 
         public int IndexOf(T item) => Source.IndexOf(item);
@@ -179,13 +197,13 @@ namespace ItemsViewer.Collection
         public void Insert(int index, T item)
         {
             Source.Insert(index, item);
-            CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, item));
+            OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, item));
         }
 
         public void Add(T item)
         {
             Source.Add(item);
-            CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, item));
+            OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, item));
         }
 
         public bool Contains(T item) => Source.Contains(item);
@@ -197,7 +215,7 @@ namespace ItemsViewer.Collection
             bool r = Source.Remove(item);
             if (r)
             {
-                CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Remove, item));
+                OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Remove, item));
             }
 
             return r;
