@@ -128,9 +128,9 @@ namespace DataTable
 
             for (int i = 0; i < ItemsPanel.Children.Count; i++)
             {
-                if (ItemsPanel.Children[i] is RowControl ti && ti.Visibility == Visibility.Visible && ti.DataContext == FocusItem)
+                if (ItemsPanel.Children[i] is IRowControl ti && ti is FrameworkElement fe && fe.Visibility == Visibility.Visible && fe.DataContext == FocusItem)
                 {
-                    ti?.Cells[EditColumn]?.Children.Add(EditBox);
+                    ti.Cells.GetCell(EditColumn)?.Children.Add(EditBox);
                     EditBox.eTextBox.Focus();
                     return;
                 }

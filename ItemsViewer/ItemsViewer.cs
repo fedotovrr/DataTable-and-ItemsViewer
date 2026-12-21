@@ -160,6 +160,7 @@ namespace ItemsViewer
             }
             if (value != null)
             {
+
                 ItemsCollection = new ViewCollection(value);
                 ItemsCollection.CollectionChanged += ItemCollection_CollectionChanged;
             }

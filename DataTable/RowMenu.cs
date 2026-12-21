@@ -16,9 +16,9 @@ namespace DataTable
         public MenuItem Paste = new MenuItem { Header = cn == "ru-RU" ? "Вставить" : "Paste", InputGestureText = "Ctr+V" };
         public MenuItem Delete = new MenuItem { Header = cn == "ru-RU" ? "Удалить" : "Remove", InputGestureText = "Del" };
 
-        public Table ParentTable => ((Parent as Popup)?.PlacementTarget as RowControl)?.ParentTable;
+        public Table ParentTable => ((Parent as Popup)?.PlacementTarget as IRowControl)?.ParentTable;
 
-        public ViewItem ViewSource => ((Parent as Popup)?.PlacementTarget as RowControl)?.DataContext as ViewItem;
+        public ViewItem ViewSource => ((Parent as Popup)?.PlacementTarget as IRowControl)?.DataContext as ViewItem;
 
         public object Source => ViewSource?.Source;
 

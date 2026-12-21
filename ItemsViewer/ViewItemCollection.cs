@@ -107,7 +107,7 @@ namespace ItemsViewer
         [XmlIgnore]
         public object this[int index] => Children[index];
 
-        private void Children_CollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
+        protected virtual void Children_CollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
         {
             ((NotifyCollectionChangedEventHandler)EventHandlerList?[CollectionChangedEventKey])?.Invoke(this, e);
         }

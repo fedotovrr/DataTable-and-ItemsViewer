@@ -36,11 +36,38 @@ namespace ItemsViewer.Collection
         {
             LockChange.Wait();
             SourceContainer = new CollectionContainer(collection);
+            CleanStates();
             Sort = new SortProperties(this);
             Filter = new FilterManager(this);
             AddEventBySource();
             LockChange.Release();
             RefreshInfoCollection();
+        }
+
+        private void CleanStates()
+        {
+            int count = SourceContainer.Count;
+            for (int i = 0; i < count; i++)
+            {
+                Cleaner(SourceContainer[i]);
+            }
+
+            void Cleaner(object item)
+            {
+                if (item is ViewItem viewItem)
+                {
+                    viewItem.Focused = false;
+                    viewItem.Selected = false;
+                }
+
+                if (item is IChildCollection collection)
+                {
+                    for (int i = 0; i < collection.Count; i++)
+                    {
+                        Cleaner(collection[i]);
+                    }
+                }
+            }
         }
 
 

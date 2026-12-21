@@ -3,16 +3,22 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Collections.Specialized;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
 
 namespace ItemsViewer.Collection
 {
     [Serializable]
-    public class ObservableList<T> : INotifyCollectionChanged, IList<T>, ICollection<T>, IList, ICollection, IReadOnlyList<T>, IReadOnlyCollection<T>, IEnumerable<T>, IEnumerable
+    public class ObservableList<T> : INotifyCollectionChanged, IList<T>, ICollection<T>, IList, ICollection, IReadOnlyList<T>, IReadOnlyCollection<T>, IEnumerable<T>, IEnumerable, INotifyPropertyChanged
     {
         private List<T> Source = new List<T>();
 
         [field: NonSerializedAttribute()]
         public event NotifyCollectionChangedEventHandler CollectionChanged;
+
+        [field: NonSerializedAttribute()]
+        public event PropertyChangedEventHandler PropertyChanged;
+        
 
         public T this[int index]
         {
@@ -80,6 +86,13 @@ namespace ItemsViewer.Collection
         protected virtual void OnCollectionChanged(NotifyCollectionChangedEventArgs e)
         {
             CollectionChanged?.Invoke(this, e);
+
+            if (e.Action == NotifyCollectionChangedAction.Add || 
+                e.Action == NotifyCollectionChangedAction.Remove ||
+                e.Action == NotifyCollectionChangedAction.Reset)
+            {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Count)));
+            }
         }
 
 
