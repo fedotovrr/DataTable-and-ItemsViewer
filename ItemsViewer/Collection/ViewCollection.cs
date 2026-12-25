@@ -12,7 +12,7 @@ namespace ItemsViewer.Collection
         private List<ViewItem> InfoCollection;
         internal CollectionContainer SourceContainer;
         private bool IsSelectable;
-        private SemaphoreSlim LockChange = new SemaphoreSlim(1, 1);
+        private object LockChange = new object();
 
         public event NotifyCollectionChangedEventHandler CollectionChanged;
 
@@ -34,13 +34,11 @@ namespace ItemsViewer.Collection
 
         public ViewCollection(object collection)
         {
-            LockChange.Wait();
             SourceContainer = new CollectionContainer(collection);
             CleanStates();
             Sort = new SortProperties(this);
             Filter = new FilterManager(this);
             AddEventBySource();
-            LockChange.Release();
             RefreshInfoCollection();
         }
 
@@ -103,29 +101,32 @@ namespace ItemsViewer.Collection
 
         public int CheckIndex(int index)
         {
-            LockChange.Wait();
-            int count = this.Count;
-            int r = index < 0 ? 0 : index < count ? index : count - 1;
-            LockChange.Release();
-            return r;
+            lock (LockChange)
+            {
+                int count = this.Count;
+                int r = index < 0 ? 0 : index < count ? index : count - 1;
+                return r;
+            }
         }
 
         public object GetItem(int index)
         {
-            LockChange.Wait();
-            object r = InfoCollection == null ? SourceContainer[index] : InfoCollection[index]?.Source;
-            LockChange.Release();
-            return r;
+            lock (LockChange)
+            {
+                object r = InfoCollection == null ? SourceContainer[index] : InfoCollection[index]?.Source;
+                return r;
+            }
         }
 
         public ViewItem GetViewItem(int index)
         {
-            LockChange.Wait();
-            ViewItem r = InfoCollection == null ?
+            lock (LockChange)
+            {
+                ViewItem r = InfoCollection == null ?
                     (index >= 0 && index < SourceContainer.Count ? SourceContainer[index] as ViewItem : null) :
                     (index >= 0 && index < InfoCollection.Count ? InfoCollection[index] : null);
-            LockChange.Release();
-            return r;
+                return r;
+            }
         }
 
         public ViewItem GetViewItemOrDefault(int index)
@@ -141,12 +142,14 @@ namespace ItemsViewer.Collection
             }
 
             List<UndoRedoManager.RemoveCommand> commands = null;
-            LockChange.Wait();
-            RemoveEventByItems();
-            RemoveEventBySource();
-            commands = SourceContainer.Remove(items, isUndoRedo);
-            AddEventBySource();
-            LockChange.Release();
+            lock (LockChange)
+            {
+                RemoveEventByItems();
+                RemoveEventBySource();
+                commands = SourceContainer.Remove(items, isUndoRedo);
+                AddEventBySource();
+            }
+
             CollectionChanged_CollectionChanged(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Remove, items));
             return commands;
         }
@@ -158,12 +161,14 @@ namespace ItemsViewer.Collection
                 return;
             }
 
-            LockChange.Wait();
-            RemoveEventByItems();
-            RemoveEventBySource();
-            SourceContainer.Insert(index, items);
-            AddEventBySource();
-            LockChange.Release();
+            lock (LockChange)
+            {
+                RemoveEventByItems();
+                RemoveEventBySource();
+                SourceContainer.Insert(index, items);
+                AddEventBySource();
+            }
+
             CollectionChanged_CollectionChanged(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, items));
         }
 
@@ -175,7 +180,7 @@ namespace ItemsViewer.Collection
 
         public void RefreshInfoCollection()
         {
-            LockChange.Wait();
+            lock (LockChange)
             {
                 RemoveEventByItems();
                 InfoCollection = null;
@@ -224,7 +229,6 @@ namespace ItemsViewer.Collection
 
                 GC.Collect();
             }
-            LockChange.Release();
         }
 
         public void CreateSelectable()
