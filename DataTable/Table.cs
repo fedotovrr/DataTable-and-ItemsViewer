@@ -190,29 +190,111 @@ namespace DataTable
             switch (key)
             {
                 case Key.Left:
-                    if (FocusItem?.Source is ITableRow row1 && row1.GetRowInfo() is CellInfo[] cells1)
+                {
+                    if (ReferenceEquals(ItemTemplate.DataType, typeof(RowControl)))
                     {
-                        FocusColumn = CellInfo.GetFocusColumn(cells1, CellInfo.GetFocusColumn(cells1, FocusColumn) - 1);
+                        if (FocusItem?.Source is ITableRow row && row.GetRowInfo() is CellInfo[] cells)
+                        {
+                            FocusColumn = CellInfo.GetFocusColumn(cells, CellInfo.GetFocusColumn(cells, FocusColumn) - 1);
+                        }
+                        else
+                        {
+                            FocusColumn--;
+                        }
+                        ScrollIntoView(FocusItem);
                     }
                     else
                     {
-                        FocusColumn--;
+                        handled = false;
                     }
-
-                    ScrollIntoView(FocusItem);
                     break;
+                }
                 case Key.Right:
-                    if (FocusItem?.Source is ITableRow row2 && row2.GetRowInfo() is CellInfo[] cells2 && FocusColumn > 0 && FocusColumn < cells2.Length)
+                {
+                    if ((Type)ItemTemplate.DataType == typeof(RowControl))
                     {
-                        FocusColumn += cells2[FocusColumn].ColumnSpan;
+                        if (FocusItem?.Source is ITableRow row && row.GetRowInfo() is CellInfo[] cells && FocusColumn > 0 && FocusColumn < cells.Length)
+                        {
+                            FocusColumn += cells[FocusColumn].ColumnSpan;
+                        }
+                        else
+                        {
+                            FocusColumn++;
+                        }
+                        ScrollIntoView(FocusItem);
                     }
                     else
                     {
-                        FocusColumn++;
+                        handled = false;
                     }
-
-                    ScrollIntoView(FocusItem);
                     break;
+                }
+                case Key.Up:
+                {
+                    if (ReferenceEquals(ItemTemplate.DataType, typeof(PropMngControl)))
+                    {
+                        int old = FocusColumn;
+                        if (FocusItem?.Source is ITableRow row && row.GetRowInfo() is CellInfo[] cells)
+                        {
+                            if (FocusColumn == 0)
+                            {
+                                if (ItemsCollection.Count > 0 && ItemsCollection.GetItem(0) != FocusItem)
+                                {
+                                    FocusColumn = Int32.MaxValue;
+                                }
+                                handled = false;
+                            }
+                            else
+                            {
+                                FocusColumn = CellInfo.GetFocusColumn(cells, CellInfo.GetFocusColumn(cells, FocusColumn) - 1);
+                                ScrollIntoView(FocusItem);
+                            }
+                        }
+                        else
+                        {
+                            FocusColumn--;
+                            ScrollIntoView(FocusItem);
+                        }
+                    }
+                    else
+                    {
+                        handled = false;
+                    }
+                    break;
+                }
+                case Key.Down:
+                {
+                    if ((Type)ItemTemplate.DataType == typeof(PropMngControl))
+                    {
+                        if (FocusItem?.Source is ITableRow row && row.GetRowInfo() is CellInfo[] cells && FocusColumn > 0 && FocusColumn < cells.Length)
+                        {
+                            int value = FocusColumn + cells[FocusColumn].ColumnSpan;
+                            FocusColumn = value;
+                            if (FocusColumn == value)
+                            {
+                                ScrollIntoView(FocusItem);
+                            }
+                            else
+                            {
+                                if (ItemsCollection.Count > 0 && ItemsCollection.GetItem(ItemsCollection.Count - 1) != FocusItem)
+                                {
+                                    FocusColumn = 0;
+                                }
+                                handled = false;
+                            }
+                        }
+                        else
+                        {
+                            FocusColumn++;
+                            ScrollIntoView(FocusItem);
+                        }
+                    }
+                    else
+                    {
+                        handled = false;
+                    }
+                    break;
+                }
                 case Key.F:
                     if ((SearchControl.IsSearch || SearchControl.IsReplace) && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
                     {
@@ -222,8 +304,8 @@ namespace DataTable
                     {
                         handled = false;
                     }
-
                     break;
+
                 case Key.Z:
                     if (IsUndoRedo && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
                     {
@@ -233,8 +315,8 @@ namespace DataTable
                     {
                         handled = false;
                     }
-
                     break;
+
                 case Key.Y:
                     if (IsUndoRedo && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
                     {
@@ -244,8 +326,8 @@ namespace DataTable
                     {
                         handled = false;
                     }
-
                     break;
+
                 default:
                     handled = false;
                     break;
